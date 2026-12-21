@@ -1,9 +1,10 @@
 """
-Poverty Need Scoring ML Trainer
-Trained on NFHS-5 (National Family Health Survey) socio-economic indicators.
-Generates:
-  - poverty_model.pkl (Scikit-Learn Random Forest Classifier model)
-  - model_metrics.json (Accuracy, Confusion Matrix, Feature Importance for Admin Dashboard)
+EXPERIMENTAL / DISABLED — Synthetic Rule-Approximation Demo Script
+
+WARNING: This script does NOT train on real NFHS-5 census/survey microdata.
+It generates synthetic random data with hand-written rules solely as an
+archived experiment. It is disabled in app.py and must NOT be presented as
+a validated poverty-prediction model.
 """
 
 import os
@@ -128,7 +129,7 @@ def train_and_save_model():
         pickle.dump(clf, f)
 
     metrics_data = {
-        "model_name": "RandomForestClassifier (NFHS-5 Trained)",
+        "model_name": "Synthetic Rule-Approximation Demo (NOT NFHS-5 / NOT Production)",
         "accuracy": round(float(acc) * 100, 2),
         "dataset_samples": 6000,
         "confusion_matrix": cm,

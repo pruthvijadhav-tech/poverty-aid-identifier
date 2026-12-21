@@ -271,6 +271,7 @@
             </div>
             <div class="report-body">
                 <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                     <input type="hidden" name="lang" value="{{ lang }}"/>
                     <input type="hidden" name="action" value="submit_report"/>
 
@@ -423,10 +424,11 @@
                     </script>
 
                     <button type="submit" class="next-btn">
-                        <span class="en">Submit Report to Higher Authority</span>
-                        <span class="hi">उच्च अधिकारी को रिपोर्ट भेजें</span>
-                        <span class="mr">वरिष्ठ अधिकाऱ्याकडे तक्रार पाठवा</span>
+                        <span class="en">Save Complaint to Prototype Tracker</span>
+                        <span class="hi">प्रोटोटाइप ट्रैकर में शिकायत दर्ज करें</span>
+                        <span class="mr">प्रोटोटाइप ट्रॅकरमध्ये तक्रार नोंदवा</span>
                     </button>
+                    <p style="font-size:11px;color:#64748b;margin-top:8px;text-align:center;">Independent prototype notice: complaints are saved locally here and are not forwarded to a government vigilance office. Allowed proof files: JPG, PNG, WEBP, PDF (max 5 MB).</p>
                 </form>
             </div>
         </div>
@@ -442,6 +444,7 @@
                 <span class="mr">तुमची तक्रार ट्रॅक करा</span>
             </h3>
             <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <input type="hidden" name="lang" value="{{ lang }}"/>
                 <input type="hidden" name="action" value="track_report"/>
                 <div class="track-input-row">

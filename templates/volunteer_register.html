@@ -46,6 +46,7 @@
         {% endif %}
 
         <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
             <label>Your Full Name</label>
             <input type="text" name="full_name" placeholder="e.g. Priya Sharma" required autocomplete="off">
 

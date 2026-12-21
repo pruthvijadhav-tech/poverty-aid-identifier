@@ -1,301 +1,120 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}">
+<html lang="{{ lang or 'en' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Application Form — {{ scheme.name }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Printable Preparation Worksheet - {{ scheme.name }}</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', sans-serif;
-            background: #f4f6f9;
-            color: #1a1a2e;
-            padding: 20px;
-        }
-
-        .no-print-bar {
-            max-width: 800px;
-            margin: 0 auto 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #000080;
-            color: white;
-            padding: 12px 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-
-        .btn-print {
-            background: #FF9933;
-            color: white;
-            border: none;
-            padding: 8px 18px;
-            border-radius: 20px;
-            font-weight: 700;
-            font-size: 14px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-print:hover { background: #e68523; }
-
-        .btn-back {
-            color: white;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        /* Printable Form Sheet */
-        .form-sheet {
-            max-width: 800px;
-            margin: 0 auto;
-            background: white;
-            border: 2px solid #000080;
-            border-radius: 8px;
-            padding: 36px 40px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-            position: relative;
-        }
-
-        .header {
-            text-align: center;
-            border-bottom: 2px double #000080;
-            padding-bottom: 16px;
-            margin-bottom: 20px;
-        }
-
-        .gov-emblem {
-            font-size: 32px;
-            margin-bottom: 4px;
-        }
-
-        .gov-title {
-            font-size: 18px;
-            font-weight: 700;
-            color: #000080;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .form-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: #d97706;
-            margin-top: 6px;
-        }
-
-        .ref-bar {
-            display: flex;
-            justify-content: space-between;
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            padding: 8px 14px;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 20px;
-        }
-
-        .section-title {
-            font-size: 14px;
-            font-weight: 700;
-            background: #000080;
-            color: white;
-            padding: 6px 12px;
-            border-radius: 4px;
-            margin: 18px 0 10px;
-            text-transform: uppercase;
-        }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px 20px;
-            font-size: 13px;
-        }
-
-        .field {
-            border-bottom: 1px dotted #94a3b8;
-            padding-bottom: 4px;
-        }
-
-        .field-label {
-            font-weight: 700;
-            color: #475569;
-            font-size: 11px;
-            text-transform: uppercase;
-        }
-
-        .field-value {
-            font-weight: 600;
-            color: #0f172a;
-            font-size: 13px;
-        }
-
-        /* Checkbox list */
-        .doc-list {
-            list-style: none;
-            margin-top: 8px;
-        }
-
-        .doc-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 13px;
-            margin-bottom: 8px;
-        }
-
-        .checkbox-box {
-            width: 16px;
-            height: 16px;
-            border: 2px solid #000080;
-            border-radius: 3px;
-        }
-
-        /* Receipt Slip Cut line */
-        .cut-line {
-            border-top: 2px dashed #94a3b8;
-            margin: 30px 0 20px;
-            position: relative;
-            text-align: center;
-        }
-
-        .cut-label {
-            position: absolute;
-            top: -10px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: white;
-            padding: 0 10px;
-            font-size: 10px;
-            color: #64748b;
-            font-weight: 700;
-        }
-
-        .receipt-box {
-            border: 1px solid #000080;
-            border-radius: 6px;
-            padding: 14px;
-            background: #f0f4ff;
-            font-size: 12px;
-        }
-
-        .receipt-title {
-            font-weight: 700;
-            color: #000080;
-            margin-bottom: 8px;
-            text-align: center;
-        }
-
-        .sign-area {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 30px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; color: #1e293b; background: #e2e8f0; padding: 20px; }
+        .no-print-bar { max-width: 800px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: white; padding: 12px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .btn-back { color: #000080; text-decoration: none; font-weight: bold; font-size: 13.5px; }
+        .btn-print { background: #138808; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13.5px; }
+        .form-sheet { max-width: 800px; margin: 0 auto; background: white; padding: 28px; border: 2px solid #000080; border-radius: 6px; }
+        .disclaimer-banner { background: #fef2f2; border: 2px solid #dc2626; color: #991b1b; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; text-align: center; margin-bottom: 16px; line-height: 1.5; }
+        .header { text-align: center; border-bottom: 2px solid #000080; padding-bottom: 12px; margin-bottom: 14px; }
+        .sub-title { font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.7px; font-weight: bold; margin-bottom: 4px; }
+        .form-title { font-size: 19px; color: #000080; font-weight: bold; }
+        .ref-bar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px 12px; font-size: 12px; margin-bottom: 16px; }
+        .section-title { background: #000080; color: white; font-size: 12.5px; font-weight: bold; padding: 6px 10px; margin: 14px 0 10px; border-radius: 3px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field { border: 1px solid #cbd5e1; padding: 8px 10px; border-radius: 4px; min-height: 48px; }
+        .field-label { font-size: 10.5px; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
+        .field-value { font-size: 13px; color: #0f172a; font-weight: 600; }
+        .doc-list { list-style: none; padding: 0; margin: 8px 0; }
+        .doc-item { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #cbd5e1; font-size: 13px; }
+        .checkbox-box { width: 16px; height: 16px; border: 1.5px solid #334155; flex-shrink: 0; }
+        .note-box { background: #eff6ff; border: 1px solid #93c5fd; padding: 10px 12px; font-size: 12px; line-height: 1.55; margin-top: 12px; }
+        .sign-area { display: flex; justify-content: space-between; gap: 20px; margin-top: 26px; font-size: 11px; color: #334155; }
+        .footer-note { margin-top: 18px; padding-top: 10px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 10.5px; color: #64748b; }
         @media print {
             body { background: white; padding: 0; }
             .no-print-bar { display: none !important; }
-            .form-sheet { border: none; box-shadow: none; padding: 10px; }
+            .form-sheet { border: 1px solid #334155; padding: 16px; border-radius: 0; }
         }
     </style>
 </head>
 <body>
 
 <div class="no-print-bar">
-    <a href="/apply/{{ scheme_key }}" class="btn-back">← Back to Scheme</a>
-    <button class="btn-print" onclick="window.print()">🖨️ Print / Save Application Form</button>
+    <a href="/apply/{{ scheme_key }}?lang={{ lang or 'en' }}" class="btn-back">← Back to Preparation Page</a>
+    <button class="btn-print" onclick="window.print()">🖨️ Print / Save Worksheet</button>
 </div>
 
 <div class="form-sheet">
+    <div class="disclaimer-banner">
+        {% if lang == 'mr' %}
+        केवळ अर्जाची पूर्वतयारी प्रपत्र. हा फॉर्म कोणत्याही शासकीय प्राधिकरणाकडे सादर केलेला नाही. (स्वतंत्र प्रोटोटाइप — अधिकृत शासकीय अर्ज नाही)
+        {% elif lang == 'hi' %}
+        केवल आवेदन तैयारी प्रपत्र। यह फॉर्म किसी भी सरकारी अधिकारी को जमा नहीं किया गया है। (स्वतंत्र प्रोटोटाइप — आधिकारिक सरकारी फॉर्म नहीं)
+        {% else %}
+        Application preparation only. This form has not been submitted to any government authority. (Independent prototype worksheet — NOT an official government form.)
+        {% endif %}
+    </div>
+
     <div class="header">
-        <div class="gov-emblem">🏛️</div>
-        <div class="gov-title">
-            {% if lang == 'mr' %}महाराष्ट्र शासन / भारत सरकार — जनकल्याण अर्ज
-            {% elif lang == 'hi' %}भारत सरकार / राज्य सरकार — समाज कल्याण आवेदन
-            {% else %}GOVERNMENT WELFARE SCHEME APPLICATION FORM
+        <div class="sub-title">
+            {% if lang == 'mr' %}Poverty Aid Identifier — नागरिक सहाय्यता तयारी पत्रक
+            {% elif lang == 'hi' %}Poverty Aid Identifier — नागरिक सहायता तैयारी पत्रक
+            {% else %}Poverty Aid Identifier — Citizen Preparation Worksheet
             {% endif %}
         </div>
         <div class="form-title">{{ scheme.name }}</div>
     </div>
 
     <div class="ref-bar">
-        <div>App Ref ID: <strong>{{ app_id }}</strong></div>
-        <div>Date: <strong>{{ profile.created_at or '04-08-2026' }}</strong></div>
-        <div>Need Score: <strong>{{ profile.score or '125' }}/225</strong></div>
+        <div>Local Prep Ref: <strong>{{ app_id }}</strong></div>
+        <div>Prepared On: <strong>{{ profile.updated_at or now_date }}</strong></div>
+        <div>Need Score (Internal Indicator): <strong>{% if profile.score is defined and profile.score is not none %}{{ profile.score }}/225{% else %}Not calculated{% endif %}</strong></div>
     </div>
 
-    <!-- Applicant Personal Information -->
-    <div class="section-title">
-        {% if lang == 'mr' %}१. अर्जदाराची वैयक्तिक माहिती (Applicant Details)
-        {% elif lang == 'hi' %}१. आवेदक का व्यक्तिगत विवरण (Applicant Details)
-        {% else %}1. APPLICANT PERSONAL INFORMATION
-        {% endif %}
-    </div>
-
+    <div class="section-title">1. APPLICANT DETAILS (Write in if blank — do NOT write Aadhaar or bank number here)</div>
     <div class="grid-2">
         <div class="field">
             <div class="field-label">Applicant Name</div>
-            <div class="field-value">{{ profile.name or 'Rajesh Kumar / नाम' }}</div>
+            <div class="field-value">{{ profile.name or '________________________' }}</div>
         </div>
         <div class="field">
             <div class="field-label">Age Group / Gender</div>
-            <div class="field-value">{{ profile.age_group or '60+ Elderly' }} / {{ profile.gender or 'Male' }}</div>
+            <div class="field-value">{% if profile.age_group or profile.gender %}{{ profile.age_group or '____' }} / {{ profile.gender or '____' }}{% else %}________________________{% endif %}</div>
         </div>
         <div class="field">
-            <div class="field-label">Monthly Income</div>
-            <div class="field-value">₹{{ profile.income or '4,000' }}/month</div>
+            <div class="field-label">Monthly Family Income (self-reported)</div>
+            <div class="field-value">{% if profile.income %}Rs. {{ profile.income }}/month{% else %}________________________{% endif %}</div>
         </div>
         <div class="field">
-            <div class="field-label">Housing Type</div>
-            <div class="field-value">{{ profile.housing or 'Kutcha (Weak House)' }}</div>
+            <div class="field-label">Housing Condition</div>
+            <div class="field-value">{{ profile.housing or '________________________' }}</div>
         </div>
         <div class="field">
             <div class="field-label">Ration Card / Electricity</div>
-            <div class="field-value">Ration: {{ profile.ration or 'BPL Yellow' }} | Elec: {{ profile.electricity or 'Yes' }}</div>
+            <div class="field-value">{% if profile.ration or profile.electricity %}Ration: {{ profile.ration or '____' }} | Electricity: {{ profile.electricity or '____' }}{% else %}________________________{% endif %}</div>
         </div>
         <div class="field">
-            <div class="field-label">Address / Location</div>
-            <div class="field-value">{{ profile.address or 'Village Post, District Maharashtra' }}</div>
+            <div class="field-label">Village / Town / District</div>
+            <div class="field-value">{{ profile.address or '________________________' }}</div>
         </div>
     </div>
 
-    <!-- Scheme Details & Benefit -->
-    <div class="section-title">
-        {% if lang == 'mr' %}२. योजनेचा तपशील आणि लाभ (Scheme Details)
-        {% elif lang == 'hi' %}२. योजना विवरण एवं लाभ (Scheme Details)
-        {% else %}2. SCHEME & BENEFIT DETAILS
-        {% endif %}
-    </div>
-
+    <div class="section-title">2. SCHEME REFERENCE &amp; OFFICIAL APPLICATION CHANNEL</div>
     <div class="grid-2">
         <div class="field">
             <div class="field-label">Scheme Name</div>
             <div class="field-value">{{ scheme.name }}</div>
         </div>
         <div class="field">
-            <div class="field-label">Sanctioned Amount / Benefit</div>
+            <div class="field-label">Published Benefit (Subject to Official Verification)</div>
             <div class="field-value">{{ scheme.amount }}</div>
         </div>
     </div>
-
-    <!-- Enclosed Document Checklist -->
-    <div class="section-title">
-        {% if lang == 'mr' %}३. जोडावयाची आवश्यक कागदपत्रे (Required Document Checklist)
-        {% elif lang == 'hi' %}३. आवश्यक संलग्न दस्तावेज़ सूची (Document Checklist)
-        {% else %}3. ATTACHED DOCUMENTS CHECKLIST
-        {% endif %}
+    <div class="note-box">
+        <div><strong>How to apply officially:</strong> {{ scheme.how_to_apply }}</div>
+        {% if scheme.website %}<div style="margin-top:4px;"><strong>Official Portal:</strong> {{ scheme.website }}</div>{% endif %}
+        {% if scheme.helpline %}<div style="margin-top:4px;"><strong>Helpline:</strong> {{ scheme.helpline }}</div>{% endif %}
+        {% if verification %}<div style="margin-top:4px;"><strong>Verification Status:</strong> {{ verification.status_label }} (Last verified: {{ verification.last_verified_date }})</div>{% endif %}
     </div>
 
+    <div class="section-title">3. DOCUMENT CHECKLIST TO CONFIRM BEFORE VISITING OFFICE</div>
     <ul class="doc-list">
         {% for doc in scheme.documents %}
         <li class="doc-item">
@@ -303,48 +122,23 @@
             <span>{{ doc }}</span>
         </li>
         {% else %}
-        <li class="doc-item"><div class="checkbox-box"></div><span>Aadhaar Card (आधार कार्ड)</span></li>
-        <li class="doc-item"><div class="checkbox-box"></div><span>BPL Ration Card (बीपीएल राशन कार्ड)</span></li>
-        <li class="doc-item"><div class="checkbox-box"></div><span>Bank Passbook Copy (बैंक पासबुक प्रति)</span></li>
-        <li class="doc-item"><div class="checkbox-box"></div><span>Income Certificate (आय प्रमाण पत्र)</span></li>
+        <li class="doc-item"><div class="checkbox-box"></div><span>Confirm required documents directly with the official department or portal above.</span></li>
         {% endfor %}
     </ul>
 
-    <!-- Signatures -->
+    <div class="section-title">4. PERSONAL NOTES / OFFICIAL ACKNOWLEDGMENT NUMBER</div>
+    <div class="field" style="min-height:68px;">
+        <div class="field-label">Write the official receipt / application number issued by the government office or portal</div>
+        <div class="field-value">&nbsp;</div>
+    </div>
+
     <div class="sign-area">
-        <div>
-            __________________________<br>
-            Applicant Signature / Thumb Impression<br>
-            (अर्जदाराची स्वाक्षरी / अंगठा)
-        </div>
-        <div>
-            __________________________<br>
-            Gram Panchayat / Officer Seal & Sign<br>
-            (अधिकारी स्वाक्षरी व शिक्का)
-        </div>
+        <div>Applicant Notes Date: ____ / ____ / ________</div>
+        <div>CSC / Gram Panchayat Contact Notes: ____________________</div>
     </div>
 
-    <!-- Cut Line Receipt -->
-    <div class="cut-line">
-        <span class="cut-label">✂️ CUT HERE FOR RECEIPT SLIP ✂️</span>
-    </div>
-
-    <div class="receipt-box">
-        <div class="receipt-title">
-            {% if lang == 'mr' %}ग्रामपंचायत / नागरी सेवा केंद्र - अर्ज पोच पावती
-            {% elif lang == 'hi' %}ग्राम पंचायत / जन सेवा केंद्र - आवेदन पावती रसीद
-            {% else %}GRAM PANCHAYAT / CSC OFFICE - APPLICATION ACKNOWLEDGMENT RECEIPT
-            {% endif %}
-        </div>
-        <div class="grid-2">
-            <div>Receipt ID: <strong>{{ app_id }}</strong></div>
-            <div>Scheme: <strong>{{ scheme.name }}</strong></div>
-            <div>Applicant Name: <strong>{{ profile.name or 'Valued Citizen' }}</strong></div>
-            <div>Received Date: <strong>____/____/2026</strong></div>
-        </div>
-        <div style="margin-top: 10px; font-size: 11px; text-align: center; color: #475569;">
-            Keep this receipt safe to track your application status. Verified by Poverty Aid Identifier Civic Tech.
-        </div>
+    <div class="footer-note">
+        Generated by Poverty Aid Identifier (independent student prototype). This is NOT an official government form or acknowledgment receipt. Final eligibility and approval are decided solely by the concerned government authority.
     </div>
 </div>
 

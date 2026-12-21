@@ -150,21 +150,35 @@
 
         <div id="docList">
         {% for doc in scheme.documents %}
-        <div class="doc-item" onclick="toggleDoc({{ loop.index0 }}, {{ scheme.documents|length }})" id="doc-{{ loop.index0 }}">
-            <div class="doc-checkbox" id="check-{{ loop.index0 }}"></div>
+        {% set g = doc_guidance.get(doc) if doc_guidance else None %}
+        <div class="doc-item" onclick="toggleDoc({{ loop.index0 }}, {{ scheme.documents|length }})" id="doc-{{ loop.index0 }}" style="align-items:flex-start;">
+            <div class="doc-checkbox" id="check-{{ loop.index0 }}" style="margin-top:2px;"></div>
             <div class="doc-info">
                 <div class="doc-name">{{ doc }}</div>
-                {% if doc in doc_details %}
+                {% if g %}
+                <div class="doc-detail" style="margin-top:6px;line-height:1.55;color:#334155;background:#f8fafc;border-left:3px solid #000080;padding:8px 10px;border-radius:6px;">
+                    <div><strong><span class="en">Why needed:</span><span class="hi">क्यों जरूरी:</span><span class="mr">का आवश्यक:</span></strong> {{ g.why_needed }}</div>
+                    <div style="margin-top:3px;"><strong><span class="en">Where to get it:</span><span class="hi">कहां से प्राप्त करें:</span><span class="mr">कुठून मिळवावे:</span></strong> {{ g.where_to_get }}</div>
+                    <div style="margin-top:3px;"><strong><span class="en">If missing:</span><span class="hi">अगर उपलब्ध न हो:</span><span class="mr">उपलब्ध नसल्यास:</span></strong> {{ g.if_missing }}</div>
+                    <div style="margin-top:3px;font-size:11px;color:#64748b;"><em>{{ g.alternative_note }}</em></div>
+                </div>
+                {% elif doc in doc_details %}
                 <div class="doc-detail">
                     <span class="en">{{ doc_details[doc].detail }}</span>
                     <span class="hi">{{ doc_details[doc].detail_hi }}</span>
                     <span class="mr">{{ doc_details[doc].detail_mr }}</span>
                 </div>
+                {% else %}
+                <div class="doc-detail" style="color:#64748b;">
+                    <span class="en">General guidance not yet verified for this specific item — confirm exact format at the official office/portal.</span>
+                    <span class="hi">इस दस्तावेज़ के लिए विस्तृत विकल्प अभी सत्यापित नहीं हैं — आधिकारिक कार्यालय/पोर्टल से पुष्टि करें।</span>
+                    <span class="mr">या कागदपत्रासाठी सविस्तर पर्याय अद्याप पडताळलेले नाहीत — अधिकृत कार्यालय/पोर्टलवरून खात्री करा.</span>
+                </div>
                 {% endif %}
                 <div class="doc-required">
-                    <span class="en">✦ Required</span>
-                    <span class="hi">✦ आवश्यक</span>
-                    <span class="mr">✦ आवश्यक</span>
+                    <span class="en">✦ Required (confirm exact list officially)</span>
+                    <span class="hi">✦ आवश्यक (आधिकारिक सूची से पुष्टि करें)</span>
+                    <span class="mr">✦ आवश्यक (अधिकृत यादीतून खात्री करा)</span>
                 </div>
             </div>
         </div>
@@ -236,9 +250,9 @@
     <div class="action-btns">
         <a href="/apply/{{ scheme_key }}?lang={{ lang }}" class="apply-btn">
             📝
-            <span class="en">Fill Application Form</span>
-            <span class="hi">आवेदन फॉर्म भरें</span>
-            <span class="mr">अर्ज फॉर्म भरा</span>
+            <span class="en">Prepare Application Worksheet (Not Submitted)</span>
+            <span class="hi">आवेदन तैयारी पत्रक बनाएं (जमा नहीं होगा)</span>
+            <span class="mr">अर्ज पूर्वतयारी पत्रक तयार करा (सादर होणार नाही)</span>
         </a>
         <button onclick="window.print()" class="print-btn">
             🖨️

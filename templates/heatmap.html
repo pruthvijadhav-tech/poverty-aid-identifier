@@ -123,8 +123,8 @@
     <div class="info-banner">
         <div class="info-banner-icon">📊</div>
         <div class="info-banner-text">
-            <h4>Real-Time Corruption Transparency Map</h4>
-            <p>This map shows actual complaint data from citizens. Red zones = highest corruption activity. Green zones = resolved/clean areas. Data updates in real-time as complaints are filed.</p>
+            <h4>Aggregated Reported Grievance Map (Privacy-Preserving)</h4>
+            <p>Shows aggregated counts of reported welfare-access complaints entered in this prototype. Complainant identities are never shown. This map does <strong>not</strong> measure or infer individual or regional poverty from geography.{% if not complaints %} <strong>No real complaints recorded — sample demo markers are displayed for preview only.</strong>{% endif %}</p>
         </div>
     </div>
 
@@ -295,10 +295,79 @@ function getRadius(count) {
     return 12;
 }
 
-// Geocode locations using Nominatim
+// Escape all untrusted user-supplied strings before placing in Leaflet popup HTML.
+function escapeHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function plotComplaintCircle(lat, lng, complaint) {
+    const color = getColor(complaint.count, complaint.resolved_count);
+    const radius = getRadius(complaint.count);
+    const safeLoc = escapeHtml(complaint.location || 'Unknown');
+    const safeCount = Number(complaint.count) || 0;
+    const safeResolved = Number(complaint.resolved_count) || 0;
+    const safeFake = Number(complaint.fake_count) || 0;
+    const safeGap = Number(complaint.total_gap) || 0;
+    const heatLevel = safeCount >= 5 ? 'CRITICAL' :
+        safeCount >= 3 ? 'HIGH' :
+        safeCount >= 2 ? 'MEDIUM' : 'LOW';
+
+    const circle = L.circleMarker([lat, lng], {
+        radius: radius,
+        fillColor: color,
+        color: 'white',
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.85
+    }).addTo(map);
+
+    circle.bindPopup(`
+        <div style="min-width:200px; font-family:Arial;">
+            <div style="background:#000080; color:white; padding:10px; margin:-10px -10px 10px -10px; border-radius:4px 4px 0 0;">
+                <strong style="font-size:14px;">📍 ${safeLoc}</strong>
+            </div>
+            <div style="padding:5px 0;">
+                <div style="margin-bottom:6px;">
+                    <span style="color:#666; font-size:12px;">Total Complaints:</span>
+                    <strong style="color:#c62828; font-size:16px; margin-left:8px;">${safeCount}</strong>
+                </div>
+                <div style="margin-bottom:6px;">
+                    <span style="color:#666; font-size:12px;">Resolved:</span>
+                    <strong style="color:#138808; margin-left:8px;">${safeResolved}</strong>
+                </div>
+                <div style="margin-bottom:6px;">
+                    <span style="color:#666; font-size:12px;">Flagged Fake:</span>
+                    <strong style="color:#FF9933; margin-left:8px;">${safeFake}</strong>
+                </div>
+                <div style="margin-bottom:6px;">
+                    <span style="color:#666; font-size:12px;">Reported Gap:</span>
+                    <strong style="color:#000080; margin-left:8px;">Rs. ${safeGap}</strong>
+                </div>
+                <div style="margin-top:8px; padding:4px 10px; background:${color}; color:white; border-radius:20px; text-align:center; font-size:12px; font-weight:bold;">
+                    ${heatLevel} VOLUME
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+// Prefer stored database coordinates (no unnecessary external geocoding).
+// Only geocode rows that have no stored lat/lng, capped at 5 lookups.
 async function geocodeAndPlot() {
+    let geocodedFallbackCount = 0;
     for (const complaint of complaints) {
-        if (!complaint.location) continue;
+        if (complaint.avg_lat !== null && complaint.avg_lat !== undefined &&
+            complaint.avg_lng !== null && complaint.avg_lng !== undefined) {
+            plotComplaintCircle(Number(complaint.avg_lat), Number(complaint.avg_lng), complaint);
+            continue;
+        }
+        if (!complaint.location || geocodedFallbackCount >= 5) continue;
+        geocodedFallbackCount += 1;
         try {
             const query = encodeURIComponent(complaint.location + ', India');
             const res = await fetch(
@@ -307,57 +376,11 @@ async function geocodeAndPlot() {
             );
             const data = await res.json();
             if (data && data.length > 0) {
-                const lat = parseFloat(data[0].lat);
-                const lng = parseFloat(data[0].lon);
-                const color = getColor(complaint.count, complaint.resolved_count);
-                const radius = getRadius(complaint.count);
-
-                const circle = L.circleMarker([lat, lng], {
-                    radius: radius,
-                    fillColor: color,
-                    color: 'white',
-                    weight: 2,
-                    opacity: 1,
-                    fillOpacity: 0.85
-                }).addTo(map);
-
-                const heatLevel = complaint.count >= 5 ? 'CRITICAL' :
-                    complaint.count >= 3 ? 'HIGH' :
-                    complaint.count >= 2 ? 'MEDIUM' : 'LOW';
-
-                circle.bindPopup(`
-                    <div style="min-width:200px; font-family:Arial;">
-                        <div style="background:#000080; color:white; padding:10px; margin:-10px -10px 10px -10px; border-radius:4px 4px 0 0;">
-                            <strong style="font-size:14px;">📍 ${complaint.location}</strong>
-                        </div>
-                        <div style="padding:5px 0;">
-                            <div style="margin-bottom:6px;">
-                                <span style="color:#666; font-size:12px;">Total Complaints:</span>
-                                <strong style="color:#c62828; font-size:16px; margin-left:8px;">${complaint.count}</strong>
-                            </div>
-                            <div style="margin-bottom:6px;">
-                                <span style="color:#666; font-size:12px;">Resolved:</span>
-                                <strong style="color:#138808; margin-left:8px;">${complaint.resolved_count}</strong>
-                            </div>
-                            <div style="margin-bottom:6px;">
-                                <span style="color:#666; font-size:12px;">Fake Suspected:</span>
-                                <strong style="color:#FF9933; margin-left:8px;">${complaint.fake_count}</strong>
-                            </div>
-                            <div style="margin-bottom:6px;">
-                                <span style="color:#666; font-size:12px;">Total Aid Gap:</span>
-                                <strong style="color:#000080; margin-left:8px;">Rs. ${complaint.total_gap}</strong>
-                            </div>
-                            <div style="margin-top:8px; padding:4px 10px; background:${color}; color:white; border-radius:20px; text-align:center; font-size:12px; font-weight:bold;">
-                                ${heatLevel} ZONE
-                            </div>
-                        </div>
-                    </div>
-                `);
+                plotComplaintCircle(parseFloat(data[0].lat), parseFloat(data[0].lon), complaint);
             }
-            // Small delay to avoid rate limiting
             await new Promise(r => setTimeout(r, 300));
         } catch(e) {
-            console.log('Geocode failed for:', complaint.location);
+            console.log('Geocode fallback skipped for:', complaint.location);
         }
     }
 }

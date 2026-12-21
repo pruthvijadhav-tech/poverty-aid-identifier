@@ -219,10 +219,11 @@
                  old values into a "fresh" form, and novalidate lets our JS
                  validation run consistently across browsers. -->
             <form method="POST" id="mainForm" autocomplete="off" novalidate onsubmit="return validateAndSubmit()">
-                <input type="hidden" name="lang" id="langInput" value="en"/>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="lang" id="langInput" value="{{ lang or 'en' }}"/>
 
                 <div class="form-section-title" id="section_personal">Personal Details</div>
-                <div class="privacy-note" id="privacyNote">Your personal details are confidential and will only be shared with authorized government officers if you file a corruption complaint.</div>
+                <div class="privacy-note" id="privacyNote">Independent civic-tech prototype. No Aadhaar is required. Details entered here are stored in this prototype database only for eligibility guidance and optional outcome tracking.</div>
 
                 <button type="button" class="ocr-toggle" id="ocrToggle" onclick="toggleOcrCard()">
                     <span class="ocr-icon">📷</span>
@@ -254,9 +255,9 @@
                 </div>
 
                 <div class="form-group">
-                    <label id="lbl_phone">Phone Number</label>
-                    <input type="tel" name="phone" id="phone" placeholder="e.g. 9876543210" maxlength="10" autocomplete="off" required />
-                    <div class="field-hint">Enter 10 digit mobile number</div>
+                    <label id="lbl_phone">Phone Number (Optional — only for tracking)</label>
+                    <input type="tel" name="phone" id="phone" placeholder="e.g. 9876543210" maxlength="10" autocomplete="off" />
+                    <div class="field-hint">Optional: enter a 10-digit mobile number only if you want to link future outcome updates</div>
                     <div class="field-error" id="err_phone">Please enter a valid 10-digit phone number</div>
                 </div>
 
@@ -280,6 +281,12 @@
                         <option value="elderly" id="opt_elderly">Elderly (60+ years)</option>
                     </select>
                     <div class="field-error" id="err_age">Please select an option</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="age_years" id="lbl_age_years">Exact Age in Years (Optional — refines age-specific schemes)</label>
+                    <input type="number" name="age_years" id="age_years" placeholder="e.g. 62" min="0" max="120" inputmode="numeric" />
+                    <div class="field-hint" id="hint_age_years">Optional: helps check exact rules like 21–65 (Ladki Bahin), 40+ (IGNWPS), 60+ (IGNOAPS), 65+ (Annapurna/Vayoshri), and 70+ (AB-PMJAY).</div>
                 </div>
 
                 <div class="form-group">
@@ -394,7 +401,7 @@
 
                 <div class="consent-group">
                     <input type="checkbox" name="consent" id="consent" required />
-                    <label for="consent" id="lbl_consent">I agree that my details may be shared with authorized government officers only if I file a corruption complaint. My data will not be sold or shared for any other purpose.</label>
+                    <label for="consent" id="lbl_consent">I understand this is an independent assistance prototype (not a government portal), and consent to using these answers to generate preliminary scheme guidance.</label>
                 </div>
                 <div class="field-error" id="err_consent">Please accept to continue</div>
 
@@ -407,36 +414,76 @@
 
         {% if result %}
         <div class="print-header">
-            <h2>Poverty Aid Identifier — Official Scheme List</h2>
-            <p>Name: <strong>{{ person_name }}</strong></p>
-            <p>Government schemes applicable based on submitted information.</p>
+            <h2>Poverty Aid Identifier — Preliminary Scheme Matches (Not Official Eligibility)</h2>
+            <p>Name: <strong>{{ person_name or 'Citizen' }}</strong></p>
+            <p>Preliminary guidance based on self-reported information. Final eligibility is decided solely by the concerned government department.</p>
             <p style="font-size:11px;color:#999;margin-top:4px;">Generated on: {{ now }}</p>
         </div>
 
         <div class="result-card">
             <div class="result-header">
-                <h2>Result / परिणाम / निकाल</h2>
+                <h2>Preliminary Assessment / प्रारंभिक आकलन / प्राथमिक आकलन</h2>
                 <div class="result-status">{{ result }}</div>
                 <div class="result-name">
-                    {% if lang == 'hi' %}नाम: {{ person_name }}{% elif lang == 'mr' %}नाव: {{ person_name }}{% else %}Name: {{ person_name }}{% endif %}
+                    {% if person_name %}{% if lang == 'hi' %}नाम: {{ person_name }}{% elif lang == 'mr' %}नाव: {{ person_name }}{% else %}Name: {{ person_name }}{% endif %}{% endif %}
+                    {% if application_id %} &middot; ID: <strong>{{ application_id }}</strong>{% endif %}
                 </div>
             </div>
             <div class="result-body">
-                <div class="score-label">Need Score: {{ score }} / 225</div>
+                <div class="score-label">Deterministic Need Score (Internal Indicator): <strong>{{ score }} / 225</strong></div>
                 <div class="score-bar no-print">
                     <div class="score-fill" style="width: {{ [((score / 225 * 100) | int), 100] | min }}%"></div>
                 </div>
+                <div style="background:#fff8e1;border-left:4px solid #f59e0b;border-radius:8px;padding:10px 12px;font-size:12px;color:#78350f;margin-bottom:14px;line-height:1.5;">
+                    {% if lang == 'hi' %}
+                    यह <strong>10 निश्चित मापदंडों</strong> पर आधारित आंतरिक सहायता संकेतक है — यह आधिकारिक सरकारी गरीबी वर्गीकरण नहीं है और न ही किसी योजना की पात्रता की गारंटी देता है।
+                    {% elif lang == 'mr' %}
+                    हा <strong>10 निश्चित मापदंडांवर</strong> आधारित अंतर्गत सहाय्य संकेतक आहे — हा अधिकृत शासकीय दारिद्र्य निर्णय नाही किंवा कोणत्याही योजनेच्या पात्रतेची हमी देत नाही.
+                    {% else %}
+                    This score is a <strong>deterministic 10-parameter assistance indicator</strong> (not calculated by AI). It is <strong>not</strong> an official government poverty classification, a measure of who deserves help, or a guarantee of scheme eligibility.
+                    {% endif %}
+                </div>
+                {% if score_breakdown %}
+                <details style="margin-bottom:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;" open>
+                    <summary style="font-size:13px;font-weight:bold;color:#000080;cursor:pointer;">
+                        {% if lang == 'hi' %}स्कोर विवरण (सभी 10 मापदंड){% elif lang == 'mr' %}स्कोर तपशील (सर्व 10 मापदंड){% else %}How your score was calculated (all 10 parameters){% endif %}
+                    </summary>
+                    <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;">
+                        <tbody>
+                            {% for item in score_breakdown %}
+                            <tr style="border-bottom:1px solid #e2e8f0;">
+                                <td style="padding:5px 4px;color:#334155;">{{ item.label }}</td>
+                                <td style="padding:5px 4px;color:#64748b;">{{ item.value }}</td>
+                                <td style="padding:5px 4px;text-align:right;font-weight:bold;color:{% if item.points > 0 %}#000080{% else %}#94a3b8{% endif %};">+{{ item.points }} / {{ item.max }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+                {% endif %}
                 <div class="schemes-title">
-                    {% if lang == 'hi' %}आप जिन योजनाओं के पात्र हैं{% elif lang == 'mr' %}तुम्ही पात्र असलेल्या योजना{% else %}Schemes You Are Eligible For{% endif %}
+                    {% if lang == 'hi' %}संभावित रूप से प्रासंगिक योजनाएं{% elif lang == 'mr' %}संभाव्यतः संबंधित योजना{% else %}Potentially Relevant Schemes (Verify Official Rules){% endif %}
                 </div>
                 <div class="scheme-click-hint no-print">
-                    {% if lang == 'hi' %}किसी भी योजना पर क्लिक करें — पूरी जानकारी देखें{% elif lang == 'mr' %}कोणत्याही योजनेवर क्लिक करा — संपूर्ण माहिती पाहा{% else %}Click any scheme to see full details{% endif %}
+                    {% if lang == 'hi' %}किसी भी योजना पर क्लिक करें — सत्यापन स्थिति और आधिकारिक लिंक देखें{% elif lang == 'mr' %}कोणत्याही योजनेवर क्लिक करा — पडताळणी स्थिती आणि अधिकृत लिंक पहा{% else %}Click any scheme to view verification status, documents, and official application links{% endif %}
                 </div>
                 {% for scheme_key, type, scheme, amount in schemes %}
-                <a href="/scheme/{{ scheme_key }}?lang={{ lang }}" style="text-decoration:none;" class="no-print">
-                    <div class="scheme-item {% if type == 'urgent' %}urgent{% endif %}">
-                        <span>{{ scheme }}</span>
-                        <span class="scheme-amount">{{ amount }} →</span>
+                {% set meta = scheme_meta.get(scheme_key, {}) if scheme_meta else {} %}
+                <a href="/scheme/{{ scheme_key }}?lang={{ lang }}" style="text-decoration:none;display:block;margin-bottom:10px;" class="no-print">
+                    <div class="scheme-item {% if type == 'urgent' %}urgent{% endif %}" style="flex-direction:column;align-items:stretch;gap:4px;margin-bottom:0;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span>{{ scheme }}</span>
+                            <span class="scheme-amount">{{ amount }} →</span>
+                        </div>
+                        {% if meta.status_label %}
+                        <div style="font-size:11px;color:#475569;font-weight:normal;">
+                            <span style="display:inline-block;padding:2px 7px;border-radius:10px;background:#e2e8f0;color:#1e293b;font-weight:bold;margin-right:6px;">{{ meta.status_label }}</span>
+                            {% if meta.last_verified_date %}Last verified: {{ meta.last_verified_date }}{% endif %}
+                        </div>
+                        {% endif %}
+                        {% if meta.missing_note %}
+                        <div style="font-size:11px;color:#92400e;font-weight:normal;line-height:1.4;">⚠️ {{ meta.missing_note }}</div>
+                        {% endif %}
                     </div>
                 </a>
                 <div class="scheme-item {% if type == 'urgent' %}urgent{% endif %}" style="display:none;" id="ps-{{ loop.index }}">
@@ -444,6 +491,12 @@
                     <span class="scheme-amount">{{ amount }}</span>
                 </div>
                 {% endfor %}
+                {% if application_id %}
+                <div class="no-print" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="/track-outcome?id={{ application_id }}&lang={{ lang }}" style="flex:1;min-width:160px;text-align:center;padding:10px 12px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;border-radius:8px;text-decoration:none;font-weight:bold;font-size:12.5px;">Track Outcome ({{ application_id }})</a>
+                    <a href="/chatbot?lang={{ lang }}" style="flex:1;min-width:160px;text-align:center;padding:10px 12px;background:#f5f3ff;color:#6d28d9;border:1px solid #c4b5fd;border-radius:8px;text-decoration:none;font-weight:bold;font-size:12.5px;">Ask AI Assistant</a>
+                </div>
+                {% endif %}
             </div>
         </div>
 
@@ -470,7 +523,7 @@
             <a href="javascript:history.back()" class="back-btn-main">
                 {% if lang == 'hi' %}← वापस जाएं{% elif lang == 'mr' %}← मागे जा{% else %}← Go Back{% endif %}
             </a>
-            <a href="/?fresh=1" class="check-another">
+            <a href="/eligibility?lang={{ lang }}" class="check-another">
                 {% if lang == 'hi' %}दूसरे व्यक्ति की जांच करें{% elif lang == 'mr' %}दुसऱ्या व्यक्तीची तपासणी करा{% else %}Check Another Person{% endif %}
             </a>
             <a href="/track?lang={{ lang }}" class="track-btn-main">
@@ -482,7 +535,7 @@
         </div>
         {% endif %}
 
-        <div class="footer no-print">Poverty Aid Identifier - Helping Every Indian in Need</div>
+        <div class="footer no-print">Poverty Aid Identifier — Independent Student Prototype · <a href="/privacy?lang={{ lang }}" style="color:#000080;">Privacy Notice</a></div>
     </div>
 </div>
 
@@ -492,13 +545,14 @@ const translations = {
         title: "Poverty Aid Identifier",
         subtitle: "Every person will receive help. Priority given to children, elderly and emergencies.",
         section_personal: "Personal Details", section_aid: "Aid Details",
-        privacyNote: "Your personal details are confidential and will only be shared with authorized government officers if you file a corruption complaint.",
-        lbl_consent: "I agree that my details may be shared with authorized government officers only if I file a corruption complaint. My data will not be sold or shared for any other purpose.",
+        privacyNote: "Independent civic-tech prototype. No Aadhaar is required. Details entered here are stored in this prototype database only for eligibility guidance and optional outcome tracking.",
+        lbl_consent: "I understand this is an independent assistance prototype (not a government portal), and consent to using these answers to generate preliminary scheme guidance.",
         err_consent: "Please accept to continue",
         lbl_name: "Full Name", ph_name: "e.g. Ramesh Kumar",
-        lbl_phone: "Phone Number", ph_phone: "e.g. 9876543210",
+        lbl_phone: "Phone Number (Optional — only for tracking)", ph_phone: "e.g. 9876543210",
         lbl_address: "Address", ph_address: "e.g. Village Rampur, Dist. Pune, Maharashtra",
         lbl_age: "Who is this for?",
+        lbl_age_years: "Exact Age in Years (Optional — refines age-specific schemes)",
         opt_child: "Child (0-18 years)", opt_adult: "Adult (19-59 years)", opt_elderly: "Elderly (60+ years)",
         lbl_income: "Monthly Family Income (Rs.)", ph_income: "e.g. 5000",
         lbl_family: "Family Size", ph_family: "e.g. 4",
@@ -544,13 +598,14 @@ const translations = {
         title: "गरीबी सहायता पहचानकर्ता",
         subtitle: "हर व्यक्ति को मदद मिलेगी। बच्चों, बुजुर्गों और आपात स्थितियों को प्राथमिकता।",
         section_personal: "व्यक्तिगत विवरण", section_aid: "सहायता विवरण",
-        privacyNote: "आपका व्यक्तिगत विवरण गोपनीय है और केवल अधिकृत सरकारी अधिकारियों के साथ साझा किया जाएगा।",
-        lbl_consent: "मैं सहमत हूं कि मेरा विवरण केवल भ्रष्टाचार शिकायत दर्ज करने पर अधिकृत सरकारी अधिकारियों के साथ साझा किया जा सकता है। मेरा डेटा किसी अन्य उद्देश्य के लिए नहीं बेचा या साझा किया जाएगा।",
+        privacyNote: "यह स्वतंत्र नागरिक-तकनीक प्रोटोटाइप है। आधार आवश्यक नहीं है। ये उत्तर केवल प्रारंभिक योजना मार्गदर्शन और वैकल्पिक ट्रैकिंग हेतु सहेजे जाते हैं।",
+        lbl_consent: "मैं समझता/समझती हूँ कि यह एक स्वतंत्र प्रोटोटाइप है (सरकारी पोर्टल नहीं), और इन उत्तरों का उपयोग प्रारंभिक योजना मार्गदर्शन हेतु करने की सहमति देता/देती हूँ।",
         err_consent: "कृपया जारी रखने के लिए स्वीकार करें",
         lbl_name: "पूरा नाम", ph_name: "जैसे रमेश कुमार",
-        lbl_phone: "फोन नंबर", ph_phone: "जैसे 9876543210",
+        lbl_phone: "फोन नंबर (वैकल्पिक — केवल ट्रैकिंग हेतु)", ph_phone: "जैसे 9876543210",
         lbl_address: "पता", ph_address: "जैसे गांव रामपुर, जिला पुणे, महाराष्ट्र",
         lbl_age: "यह किसके लिए है?",
+        lbl_age_years: "सटीक आयु (वर्षों में, वैकल्पिक — आयु सीमा जांचने हेतु)",
         opt_child: "बच्चा (0-18 वर्ष)", opt_adult: "वयस्क (19-59 वर्ष)", opt_elderly: "बुजुर्ग (60+ वर्ष)",
         lbl_income: "मासिक पारिवारिक आय (रु.)", ph_income: "जैसे 5000",
         lbl_family: "परिवार का आकार", ph_family: "जैसे 4",
@@ -596,13 +651,14 @@ const translations = {
         title: "गरिबी मदत ओळखकर्ता",
         subtitle: "प्रत्येक व्यक्तीला मदत मिळेल. मुले, वृद्ध आणि आपत्कालीन परिस्थितिंना प्राधान्य.",
         section_personal: "वैयक्तिक तपशील", section_aid: "मदत तपशील",
-        privacyNote: "तुमचे वैयक्तिक तपशील गोपनीय आहेत आणि केवळ अधिकृत सरकारी अधिकाऱ्यांसोबत सामायिक केले जातील.",
-        lbl_consent: "मी सहमत आहे की माझा तपशील केवळ भ्रष्टाचाराची तक्रार दाखल केल्यास अधिकृत सरकारी अधिकाऱ्यांसोबत सामायिक केला जाऊ शकतो. माझा डेटा इतर कोणत्याही कारणासाठी विकला किंवा सामायिक केला जाणार नाही.",
+        privacyNote: "हा स्वतंत्र नागरिक-तंत्रज्ञान प्रोटोटाइप आहे. आधार आवश्यक नाही. ही माहिती केवळ प्राथमिक योजना मार्गदर्शन व ऐच्छिक ट्रॅकिंगसाठी वापरली जाते.",
+        lbl_consent: "मला समजते की हा एक स्वतंत्र प्रोटोटाइप आहे (शासकीय पोर्टल नाही), आणि प्राथमिक योजना मार्गदर्शनासाठी ही उत्तरे वापरण्यास माझी संमती आहे.",
         err_consent: "कृपया सुरू ठेवण्यासाठी स्वीकार करा",
         lbl_name: "पूर्ण नाव", ph_name: "उदा. रमेश कुमार",
-        lbl_phone: "फोन नंबर", ph_phone: "उदा. 9876543210",
+        lbl_phone: "फोन नंबर (ऐच्छिक — फक्त ट्रॅकिंगसाठी)", ph_phone: "उदा. 9876543210",
         lbl_address: "पत्ता", ph_address: "उदा. गाव रामपूर, जि. पुणे, महाराष्ट्र",
         lbl_age: "हे कोणासाठी आहे?",
+        lbl_age_years: "नेमके वय (वर्षांमध्ये, ऐच्छिक — वयोमर्यादा तपासणीसाठी)",
         opt_child: "मूल (0-18 वर्षे)", opt_adult: "प्रौढ (19-59 वर्षे)", opt_elderly: "वृद्ध (60+ वर्षे)",
         lbl_income: "मासिक कौटुंबिक उत्पन्न (रु.)", ph_income: "उदा. 5000",
         lbl_family: "कुटुंबाचा आकार", ph_family: "उदा. 4",
@@ -680,6 +736,7 @@ function applyTranslations(lang) {
     set('lbl_phone', t.lbl_phone); ph('phone', t.ph_phone);
     set('lbl_address', t.lbl_address); ph('address', t.ph_address);
     set('lbl_age', t.lbl_age);
+    if (t.lbl_age_years) set('lbl_age_years', t.lbl_age_years);
     set('opt_child', t.opt_child); set('opt_adult', t.opt_adult); set('opt_elderly', t.opt_elderly);
     set('lbl_income', t.lbl_income); ph('ph_income', t.ph_income);
     set('lbl_family', t.lbl_family); ph('ph_family', t.ph_family);
@@ -741,8 +798,8 @@ function validateAndSubmit() {
     else clearError('person_name', 'err_name');
 
     const phone = document.getElementById('phone');
-    if (phone && !/^[0-9]{10}$/.test(phone.value.trim())) { showError('phone', 'err_phone'); valid = false; }
-    else clearError('phone', 'err_phone');
+    if (phone && phone.value.trim() !== '' && !/^[0-9]{10}$/.test(phone.value.trim())) { showError('phone', 'err_phone'); valid = false; }
+    else if (phone) { clearError('phone', 'err_phone'); }
 
     const address = document.getElementById('address');
     if (address && address.value.trim().length < 3) { showError('address', 'err_address'); valid = false; }
@@ -753,11 +810,11 @@ function validateAndSubmit() {
     else clearError('age_group', 'err_age');
 
     const income = document.getElementById('ph_income');
-    if (income && !income.value) { showError('ph_income', 'err_income'); valid = false; }
+    if (income && (income.value === '' || Number(income.value) < 0)) { showError('ph_income', 'err_income'); valid = false; }
     else clearError('ph_income', 'err_income');
 
     const family = document.getElementById('ph_family');
-    if (family && !family.value) { showError('ph_family', 'err_family'); valid = false; }
+    if (family && (family.value === '' || Number(family.value) < 1 || Number(family.value) > 30)) { showError('ph_family', 'err_family'); valid = false; }
     else clearError('ph_family', 'err_family');
 
     const consent = document.getElementById('consent');
@@ -1127,60 +1184,78 @@ window.addEventListener('appinstalled', () => {
 
 <div id="offlineResultOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2000; align-items:center; justify-content:center; padding:16px;">
     <div style="background:white; border-radius:16px; max-width:420px; width:100%; max-height:85vh; overflow-y:auto; padding:20px;">
-        <div style="background:#fff3e0; color:#e65c00; border-radius:10px; padding:10px 14px; font-size:12px; font-weight:bold; margin-bottom:14px;">
-            📡 You're offline — this is an estimate computed on your device. Connect to the internet and submit again to save it and get an Application ID.
+        <div style="background:#fff3e0; color:#e65c00; border-radius:10px; padding:10px 14px; font-size:12px; font-weight:bold; margin-bottom:14px;" id="offlineBannerText">
+            📡 You're offline — estimate computed locally from cached scheme data (may be outdated). Connect to the internet to verify current rules and get an Application ID.
         </div>
         <div style="text-align:center; margin-bottom:14px;">
             <div style="font-size:32px; font-weight:800; color:#000080;" id="offlineScoreNum"></div>
-            <div style="font-size:12px; color:#666;">Need Score</div>
+            <div style="font-size:12px; color:#666;">Deterministic Need Score (10 parameters, internal indicator only)</div>
             <div style="margin-top:8px; font-size:13px; font-weight:bold; color:#c62828;" id="offlinePriorityText"></div>
         </div>
-        <div style="font-size:12px; font-weight:bold; color:#000080; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Schemes You May Be Eligible For</div>
+        <div style="font-size:12px; font-weight:bold; color:#000080; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Potentially Relevant Schemes (Offline Snapshot)</div>
         <div id="offlineSchemesList" style="display:flex; flex-direction:column; gap:8px;"></div>
         <button onclick="document.getElementById('offlineResultOverlay').style.display='none';" style="width:100%; padding:12px; background:#000080; color:white; border:none; border-radius:10px; font-size:14px; font-weight:bold; margin-top:16px; cursor:pointer;">Close</button>
     </div>
 </div>
 
 <script>
-// Offline fallback: if the browser has no connection when the form is
-// submitted, compute the result entirely on-device using offline-scoring.js
-// (a verified, faithful copy of the server's real scoring engine) instead
-// of letting the submission silently fail.
+// Offline fallback synced from Python's canonical scheme registry.
 function tryOfflineSubmit() {
-    if (navigator.onLine) return false; // let the normal server submission proceed
-    if (typeof checkEligibilityOffline !== 'function') return false; // script didn't load, fall through
+    if (navigator.onLine) return false;
+    if (typeof checkEligibilityOffline !== 'function') return false;
 
     const getVal = (name) => {
         const el = document.querySelector(`[name="${name}"]`);
         return el ? el.value : '';
     };
+    const lang = getVal('lang') || 'en';
     const data = {
         age_group: getVal('age_group'),
+        age_years: getVal('age_years'),
         income: getVal('income'),
         family_size: getVal('family_size'),
         housing: getVal('housing'),
+        residence_type: getVal('residence_type'),
+        category: getVal('category'),
         electricity: getVal('electricity'),
         ration: getVal('ration'),
         medical: getVal('medical'),
         accident: getVal('accident'),
         earning_member_died: getVal('earning_member_died'),
+        gender: getVal('gender'),
         widow_status: getVal('widow_status'),
         address: getVal('address'),
     };
 
-    const result = checkEligibilityOffline(data);
-    document.getElementById('offlineScoreNum').innerText = result.score + ' / 225';
-    document.getElementById('offlinePriorityText').innerText = result.priority;
+    const result = checkEligibilityOffline(data, lang);
+    const snapDate = result.snapshot_date || 'unknown';
+    document.getElementById('offlineBannerText').textContent =
+        `📡 You are offline — showing a local estimate using snapshot dated ${snapDate}. Offline data may be outdated; connect online to verify official rules.`;
+    document.getElementById('offlineScoreNum').textContent = result.score + ' / 225';
+    document.getElementById('offlinePriorityText').textContent = result.priority;
     const list = document.getElementById('offlineSchemesList');
-    list.innerHTML = '';
+    list.textContent = '';
     result.schemes.forEach((sc) => {
         const row = document.createElement('div');
-        row.style.cssText = 'background:#fafafa; border-radius:8px; padding:10px 12px; font-size:12.5px;';
-        row.innerHTML = `<strong>${sc[2]}</strong><br><span style="color:#666;">${sc[3]}</span>`;
+        row.style.cssText = 'background:#fafafa; border:1px solid #e5e7eb; border-radius:8px; padding:10px 12px; font-size:12.5px;';
+        const titleEl = document.createElement('strong');
+        titleEl.textContent = sc[2];
+        row.appendChild(titleEl);
+        row.appendChild(document.createElement('br'));
+        const amtEl = document.createElement('span');
+        amtEl.style.color = '#475569';
+        amtEl.textContent = sc[3];
+        row.appendChild(amtEl);
+        if (result.meta && result.meta[sc[0]] && result.meta[sc[0]].missing_note) {
+            const noteEl = document.createElement('div');
+            noteEl.style.cssText = 'color:#92400e;font-size:11px;margin-top:4px;';
+            noteEl.textContent = '⚠ ' + result.meta[sc[0]].missing_note;
+            row.appendChild(noteEl);
+        }
         list.appendChild(row);
     });
     document.getElementById('offlineResultOverlay').style.display = 'flex';
-    return true; // handled offline, don't let the native form submission happen
+    return true;
 }
 </script>
 </body>
