@@ -284,6 +284,12 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="age_years" id="lbl_age_years">Exact Age in Years (Optional — refines age-specific schemes)</label>
+                    <input type="number" name="age_years" id="age_years" placeholder="e.g. 62" min="0" max="120" inputmode="numeric" />
+                    <div class="field-hint" id="hint_age_years">Optional: helps check exact rules like 21–65 (Ladki Bahin), 40+ (IGNWPS), 60+ (IGNOAPS), 65+ (Annapurna/Vayoshri), and 70+ (AB-PMJAY).</div>
+                </div>
+
+                <div class="form-group">
                     <label id="lbl_income">Monthly Family Income (Rs.)</label>
                     <input type="number" name="income" id="ph_income" placeholder="e.g. 5000" min="0" required />
                     <div class="field-error" id="err_income">Please enter monthly income</div>
@@ -529,7 +535,7 @@
         </div>
         {% endif %}
 
-        <div class="footer no-print">Poverty Aid Identifier - Helping Every Indian in Need</div>
+        <div class="footer no-print">Poverty Aid Identifier — Independent Student Prototype · <a href="/privacy?lang={{ lang }}" style="color:#000080;">Privacy Notice</a></div>
     </div>
 </div>
 
@@ -539,13 +545,14 @@ const translations = {
         title: "Poverty Aid Identifier",
         subtitle: "Every person will receive help. Priority given to children, elderly and emergencies.",
         section_personal: "Personal Details", section_aid: "Aid Details",
-        privacyNote: "Your personal details are confidential and will only be shared with authorized government officers if you file a corruption complaint.",
-        lbl_consent: "I agree that my details may be shared with authorized government officers only if I file a corruption complaint. My data will not be sold or shared for any other purpose.",
+        privacyNote: "Independent civic-tech prototype. No Aadhaar is required. Details entered here are stored in this prototype database only for eligibility guidance and optional outcome tracking.",
+        lbl_consent: "I understand this is an independent assistance prototype (not a government portal), and consent to using these answers to generate preliminary scheme guidance.",
         err_consent: "Please accept to continue",
         lbl_name: "Full Name", ph_name: "e.g. Ramesh Kumar",
-        lbl_phone: "Phone Number", ph_phone: "e.g. 9876543210",
+        lbl_phone: "Phone Number (Optional — only for tracking)", ph_phone: "e.g. 9876543210",
         lbl_address: "Address", ph_address: "e.g. Village Rampur, Dist. Pune, Maharashtra",
         lbl_age: "Who is this for?",
+        lbl_age_years: "Exact Age in Years (Optional — refines age-specific schemes)",
         opt_child: "Child (0-18 years)", opt_adult: "Adult (19-59 years)", opt_elderly: "Elderly (60+ years)",
         lbl_income: "Monthly Family Income (Rs.)", ph_income: "e.g. 5000",
         lbl_family: "Family Size", ph_family: "e.g. 4",
@@ -591,13 +598,14 @@ const translations = {
         title: "गरीबी सहायता पहचानकर्ता",
         subtitle: "हर व्यक्ति को मदद मिलेगी। बच्चों, बुजुर्गों और आपात स्थितियों को प्राथमिकता।",
         section_personal: "व्यक्तिगत विवरण", section_aid: "सहायता विवरण",
-        privacyNote: "आपका व्यक्तिगत विवरण गोपनीय है और केवल अधिकृत सरकारी अधिकारियों के साथ साझा किया जाएगा।",
-        lbl_consent: "मैं सहमत हूं कि मेरा विवरण केवल भ्रष्टाचार शिकायत दर्ज करने पर अधिकृत सरकारी अधिकारियों के साथ साझा किया जा सकता है। मेरा डेटा किसी अन्य उद्देश्य के लिए नहीं बेचा या साझा किया जाएगा।",
+        privacyNote: "यह स्वतंत्र नागरिक-तकनीक प्रोटोटाइप है। आधार आवश्यक नहीं है। ये उत्तर केवल प्रारंभिक योजना मार्गदर्शन और वैकल्पिक ट्रैकिंग हेतु सहेजे जाते हैं।",
+        lbl_consent: "मैं समझता/समझती हूँ कि यह एक स्वतंत्र प्रोटोटाइप है (सरकारी पोर्टल नहीं), और इन उत्तरों का उपयोग प्रारंभिक योजना मार्गदर्शन हेतु करने की सहमति देता/देती हूँ।",
         err_consent: "कृपया जारी रखने के लिए स्वीकार करें",
         lbl_name: "पूरा नाम", ph_name: "जैसे रमेश कुमार",
-        lbl_phone: "फोन नंबर", ph_phone: "जैसे 9876543210",
+        lbl_phone: "फोन नंबर (वैकल्पिक — केवल ट्रैकिंग हेतु)", ph_phone: "जैसे 9876543210",
         lbl_address: "पता", ph_address: "जैसे गांव रामपुर, जिला पुणे, महाराष्ट्र",
         lbl_age: "यह किसके लिए है?",
+        lbl_age_years: "सटीक आयु (वर्षों में, वैकल्पिक — आयु सीमा जांचने हेतु)",
         opt_child: "बच्चा (0-18 वर्ष)", opt_adult: "वयस्क (19-59 वर्ष)", opt_elderly: "बुजुर्ग (60+ वर्ष)",
         lbl_income: "मासिक पारिवारिक आय (रु.)", ph_income: "जैसे 5000",
         lbl_family: "परिवार का आकार", ph_family: "जैसे 4",
@@ -643,13 +651,14 @@ const translations = {
         title: "गरिबी मदत ओळखकर्ता",
         subtitle: "प्रत्येक व्यक्तीला मदत मिळेल. मुले, वृद्ध आणि आपत्कालीन परिस्थितिंना प्राधान्य.",
         section_personal: "वैयक्तिक तपशील", section_aid: "मदत तपशील",
-        privacyNote: "तुमचे वैयक्तिक तपशील गोपनीय आहेत आणि केवळ अधिकृत सरकारी अधिकाऱ्यांसोबत सामायिक केले जातील.",
-        lbl_consent: "मी सहमत आहे की माझा तपशील केवळ भ्रष्टाचाराची तक्रार दाखल केल्यास अधिकृत सरकारी अधिकाऱ्यांसोबत सामायिक केला जाऊ शकतो. माझा डेटा इतर कोणत्याही कारणासाठी विकला किंवा सामायिक केला जाणार नाही.",
+        privacyNote: "हा स्वतंत्र नागरिक-तंत्रज्ञान प्रोटोटाइप आहे. आधार आवश्यक नाही. ही माहिती केवळ प्राथमिक योजना मार्गदर्शन व ऐच्छिक ट्रॅकिंगसाठी वापरली जाते.",
+        lbl_consent: "मला समजते की हा एक स्वतंत्र प्रोटोटाइप आहे (शासकीय पोर्टल नाही), आणि प्राथमिक योजना मार्गदर्शनासाठी ही उत्तरे वापरण्यास माझी संमती आहे.",
         err_consent: "कृपया सुरू ठेवण्यासाठी स्वीकार करा",
         lbl_name: "पूर्ण नाव", ph_name: "उदा. रमेश कुमार",
-        lbl_phone: "फोन नंबर", ph_phone: "उदा. 9876543210",
+        lbl_phone: "फोन नंबर (ऐच्छिक — फक्त ट्रॅकिंगसाठी)", ph_phone: "उदा. 9876543210",
         lbl_address: "पत्ता", ph_address: "उदा. गाव रामपूर, जि. पुणे, महाराष्ट्र",
         lbl_age: "हे कोणासाठी आहे?",
+        lbl_age_years: "नेमके वय (वर्षांमध्ये, ऐच्छिक — वयोमर्यादा तपासणीसाठी)",
         opt_child: "मूल (0-18 वर्षे)", opt_adult: "प्रौढ (19-59 वर्षे)", opt_elderly: "वृद्ध (60+ वर्षे)",
         lbl_income: "मासिक कौटुंबिक उत्पन्न (रु.)", ph_income: "उदा. 5000",
         lbl_family: "कुटुंबाचा आकार", ph_family: "उदा. 4",
@@ -727,6 +736,7 @@ function applyTranslations(lang) {
     set('lbl_phone', t.lbl_phone); ph('phone', t.ph_phone);
     set('lbl_address', t.lbl_address); ph('address', t.ph_address);
     set('lbl_age', t.lbl_age);
+    if (t.lbl_age_years) set('lbl_age_years', t.lbl_age_years);
     set('opt_child', t.opt_child); set('opt_adult', t.opt_adult); set('opt_elderly', t.opt_elderly);
     set('lbl_income', t.lbl_income); ph('ph_income', t.ph_income);
     set('lbl_family', t.lbl_family); ph('ph_family', t.ph_family);
@@ -788,8 +798,8 @@ function validateAndSubmit() {
     else clearError('person_name', 'err_name');
 
     const phone = document.getElementById('phone');
-    if (phone && !/^[0-9]{10}$/.test(phone.value.trim())) { showError('phone', 'err_phone'); valid = false; }
-    else clearError('phone', 'err_phone');
+    if (phone && phone.value.trim() !== '' && !/^[0-9]{10}$/.test(phone.value.trim())) { showError('phone', 'err_phone'); valid = false; }
+    else if (phone) { clearError('phone', 'err_phone'); }
 
     const address = document.getElementById('address');
     if (address && address.value.trim().length < 3) { showError('address', 'err_address'); valid = false; }
@@ -800,11 +810,11 @@ function validateAndSubmit() {
     else clearError('age_group', 'err_age');
 
     const income = document.getElementById('ph_income');
-    if (income && !income.value) { showError('ph_income', 'err_income'); valid = false; }
+    if (income && (income.value === '' || Number(income.value) < 0)) { showError('ph_income', 'err_income'); valid = false; }
     else clearError('ph_income', 'err_income');
 
     const family = document.getElementById('ph_family');
-    if (family && !family.value) { showError('ph_family', 'err_family'); valid = false; }
+    if (family && (family.value === '' || Number(family.value) < 1 || Number(family.value) > 30)) { showError('ph_family', 'err_family'); valid = false; }
     else clearError('ph_family', 'err_family');
 
     const consent = document.getElementById('consent');
@@ -1201,6 +1211,7 @@ function tryOfflineSubmit() {
     const lang = getVal('lang') || 'en';
     const data = {
         age_group: getVal('age_group'),
+        age_years: getVal('age_years'),
         income: getVal('income'),
         family_size: getVal('family_size'),
         housing: getVal('housing'),

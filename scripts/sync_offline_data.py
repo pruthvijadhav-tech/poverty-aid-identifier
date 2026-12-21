@@ -196,6 +196,9 @@ function getSchemes(score, data, lang = 'en') {{
   const widowStatus = String(d.widow_status || d.widow || 'no').trim();
   const gender = String(d.gender || '').trim().toLowerCase();
   const income = safeNonNegInt(d.income, 0);
+  const rawAgeYears = String(d.age_years ?? '').trim();
+  const parsedAgeYears = rawAgeYears !== '' ? parseInt(rawAgeYears, 10) : null;
+  const ageYears = (parsedAgeYears !== null && !Number.isNaN(parsedAgeYears)) ? parsedAgeYears : null;
   const address = String(d.address || '').toLowerCase();
   const s = SCHEMES[lang] || SCHEMES.en;
   const mh = MH_SCHEMES[lang] || MH_SCHEMES.en;
@@ -206,17 +209,17 @@ function getSchemes(score, data, lang = 'en') {{
     }}
   }};
 
-  if (medical === 'emergency' || medical === 'chronic_illness') push('pm_jan_arogya', s);
+  if (medical === 'emergency' || medical === 'chronic_illness' || (ageYears !== null && ageYears >= 70)) push('pm_jan_arogya', s);
   if (accident === 'yes') push('state_emergency', s);
   if (earning === 'yes') push('national_family', s);
-  if (widowStatus === 'yes' && gender !== 'male') push('widow_pension', s);
+  if (widowStatus === 'yes' && gender !== 'male' && (ageYears === null || ageYears >= 40)) push('widow_pension', s);
   if (age === 'child') {{
     push('pm_poshan', s);
     push('icds', s);
   }}
-  if (age === 'elderly' && (income < 20000 || ration === 'no')) {{
+  if (age === 'elderly' && (income < 20000 || ration === 'no') && (ageYears === null || ageYears >= 60)) {{
     push('old_age_pension', s);
-    push('annapurna', s);
+    if (ageYears === null || ageYears >= 65) push('annapurna', s);
   }}
   if (medical === 'disability') {{
     push('divyangjan', s);
@@ -230,7 +233,7 @@ function getSchemes(score, data, lang = 'en') {{
     else push('pm_awas_gramin', s);
   }}
   if (ration === 'no') push('antyodaya', s);
-  if (age !== 'child' && gender !== 'male' && (income < 20000 || ration === 'no')) {{
+  if (age !== 'child' && gender !== 'male' && (ageYears === null || ageYears >= 18) && (income < 20000 || ration === 'no')) {{
     push('ujjwala', s);
   }}
   if (score >= 40) push('jan_dhan', s);
@@ -238,11 +241,11 @@ function getSchemes(score, data, lang = 'en') {{
 
   const isMH = MH_KEYWORDS.some((kw) => address.includes(kw));
   if (isMH) {{
-    if (income <= 20833 && gender !== 'male' && gender !== 'other') push('ladki_bahin', mh);
+    if (income <= 20833 && gender !== 'male' && gender !== 'other' && (ageYears === null || (ageYears >= 21 && ageYears <= 65))) push('ladki_bahin', mh);
     if (['emergency', 'chronic_illness', 'disability'].includes(medical) || income < 10000) push('mh_health', mh);
     if (age === 'elderly') {{
       push('shravan_bal', mh);
-      if (['disability', 'chronic_illness'].includes(medical)) push('vayoshri_mh', mh);
+      if (['disability', 'chronic_illness'].includes(medical) && (ageYears === null || ageYears >= 65)) push('vayoshri_mh', mh);
     }}
     if (housing === 'homeless' || housing === 'kutcha') {{
       const cat = String(d.category || '').trim().toLowerCase();

@@ -192,8 +192,21 @@ function addMsg(text, isUser) {
     var area = document.getElementById('chatArea');
     var div = document.createElement('div');
     div.className = 'msg ' + (isUser ? 'user' : 'bot');
-    div.innerHTML = '<div class="msg-avatar">' + (isUser ? '👤' : '🤖') + '</div>' +
-        '<div class="msg-bubble">' + text.replace(/\n/g, '<br>') + '</div>';
+
+    var avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    avatar.textContent = isUser ? '👤' : '🤖';
+
+    var bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    var lines = String(text ?? '').split('\n');
+    lines.forEach(function(line, idx) {
+        bubble.appendChild(document.createTextNode(line));
+        if (idx < lines.length - 1) bubble.appendChild(document.createElement('br'));
+    });
+
+    div.appendChild(avatar);
+    div.appendChild(bubble);
     area.appendChild(div);
     area.scrollTop = area.scrollHeight;
     return div;
@@ -239,16 +252,25 @@ async function sendMessage() {
         if(data.reply) {
             addMsg(data.reply, false);
         } else {
-            addMsg('<div class="error-msg">' + translations[currentLang].error + '</div>', false);
+            addMsg(translations[currentLang].error, false);
         }
     } catch(err) {
         removeTyping();
-        addMsg('<div class="error-msg">' + translations[currentLang].error + '</div>', false);
+        addMsg(translations[currentLang].error, false);
     }
 
     btn.disabled = false;
     input.focus();
 }
+
+(function initLangFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    var urlLang = params.get('lang') || '{{ lang or "en" }}';
+    if (['en', 'hi', 'mr'].indexOf(urlLang) !== -1) {
+        var btn = document.querySelector('.lang-btn.' + urlLang);
+        if (btn) setLang(urlLang, btn);
+    }
+})();
 </script>
 </body>
 </html>

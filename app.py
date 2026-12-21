@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from collections import defaultdict
 from flask_session import Session
 import scheme_verification
+import document_guidance
 
 
 # NOTE: Synthetic ML model loading disabled. Scoring uses the deterministic,
@@ -1053,6 +1054,15 @@ def validate_eligibility_inputs(form_data, lang='en'):
     if phone and not re.match(r'^[0-9]{10}$', phone):
         return m['phone_invalid']
 
+    raw_exact_age = str(form_data.get('age_years', '')).strip()
+    if raw_exact_age != '':
+        try:
+            exact_age = int(float(raw_exact_age))
+            if exact_age < 0 or exact_age > 120:
+                return m['invalid_choice']
+        except (ValueError, TypeError):
+            return m['invalid_choice']
+
     return None
 
 
@@ -1539,6 +1549,8 @@ def build_profile_from_intake(extracted, lang):
             data[key] = str(extracted[key]).strip().lower()
     if extracted.get('widow'):
         data['widow_status'] = str(extracted['widow']).strip().lower()
+    if extracted.get('age_years') is not None:
+        data['age_years'] = str(extracted['age_years'])
     address = extracted.get('address') or ''
     data['address'] = address
 
@@ -1691,6 +1703,21 @@ def get_scheme_match_notes(scheme_key, data, lang='en'):
             'hi': 'अतिरिक्त शर्तों की पुष्टि आवश्यक: 65+ वर्ष के महाराष्ट्र निवासी, आय सीमा एवं चिकित्सकीय आवश्यकता (एकमुश्त ₹3,000 DBT)।',
             'mr': 'अतिरिक्त अटींची खात्री आवश्यक: 65+ वर्षे वयाचे महाराष्ट्र रहिवासी, उत्पन्न मर्यादा व वैद्यकीय गरज (एकवेळ ₹3,000 DBT).',
         },
+        'national_family': {
+            'en': 'Additional conditions need confirmation: BPL household and deceased primary breadwinner aged 18–59 (NSAP/NFBS one-time ₹20,000).',
+            'hi': 'अतिरिक्त शर्तों की पुष्टि आवश्यक: BPL परिवार और मृत मुख्य कमाने वाले की आयु 18–59 वर्ष (NSAP/NFBS एकमुश्त ₹20,000)।',
+            'mr': 'अतिरिक्त अटींची खात्री आवश्यक: BPL कुटुंब आणि मृत मुख्य कमावत्या सदस्याचे वय 18–59 वर्षे (NSAP/NFBS एकवेळ ₹20,000).',
+        },
+        'annapurna': {
+            'en': 'Additional conditions need confirmation: age 65+, destitute with no regular income, and not already receiving IGNOAPS/state old-age pension (10 kg/mo free grains).',
+            'hi': 'अतिरिक्त शर्तों की पुष्टि आवश्यक: आयु 65+, निराश्रित और पहले से वृद्धावस्था पेंशन न मिल रही हो (10 किग्रा/माह मुफ्त खाद्यान्न)।',
+            'mr': 'अतिरिक्त अटींची खात्री आवश्यक: वय 65+, निराधार आणि आधीपासून वृद्धापकाळ पेन्शन मिळत नसावे (10 किग्रा/महिना मोफत अन्नधान्य).',
+        },
+        'pm_poshan': {
+            'en': 'Applies to children enrolled in eligible government/government-aided schools (Classes 1–8).',
+            'hi': 'पात्र सरकारी/सहायता प्राप्त स्कूलों में कक्षा 1–8 के बच्चों के लिए लागू।',
+            'mr': 'पात्र शासकीय/अनुदानित शाळांमधील इयत्ता 1–8 च्या मुलांसाठी लागू.',
+        },
     }
     gender = (data.get('gender') or '').strip().lower()
     if scheme_key == 'ladki_bahin' and gender == '':
@@ -1719,27 +1746,32 @@ def get_schemes(score, data, lang='en'):
     widow_status = (data.get('widow_status') or data.get('widow') or 'no').strip()
     gender = (data.get('gender') or '').strip().lower()
     income = _safe_nonneg_int(data.get('income'), default=0, min_val=0)
+    raw_age_years = str(data.get('age_years', '') or '').strip()
+    try:
+        age_years = int(float(raw_age_years)) if raw_age_years != '' else None
+    except (ValueError, TypeError):
+        age_years = None
     address = (data.get('address') or '').lower()
     s = SCHEMES.get(lang, SCHEMES['en'])
 
-    # pm_jan_arogya / ayushman are the SAME scheme (AB-PMJAY) — canonical key only.
-    if medical == 'emergency' or medical == 'chronic_illness':
+    # AB-PMJAY: medical emergency/chronic illness OR universal 70+ expansion (Cabinet 11 Sep 2024).
+    if medical == 'emergency' or medical == 'chronic_illness' or (age_years is not None and age_years >= 70):
         schemes.append(('pm_jan_arogya',) + s['pm_jan_arogya'])
     if accident == 'yes':
         schemes.append(('state_emergency',) + s['state_emergency'])
     if earning == 'yes':
         schemes.append(('national_family',) + s['national_family'])
-    # IGNWPS (Indira Gandhi National Widow Pension Scheme) applies to widows (female),
-    # age 40-79 (higher at 80+), BPL. Exclude explicitly male widowers here.
-    if widow_status == 'yes' and gender != 'male':
+    # IGNWPS: widows (female), age 40-79 (higher at 80+), BPL. Exclude males & explicit age < 40.
+    if widow_status == 'yes' and gender != 'male' and (age_years is None or age_years >= 40):
         schemes.append(('widow_pension',) + s['widow_pension'])
     if age == 'child':
         schemes.append(('pm_poshan',) + s['pm_poshan'])
         schemes.append(('icds',) + s['icds'])
-    # IGNOAPS requires BPL household / little or no regular means of subsistence.
-    if age == 'elderly' and (income < 20000 or ration == 'no'):
+    # IGNOAPS: age 60+, BPL / little regular means of subsistence. Annapurna: 65+, destitute, no pension.
+    if age == 'elderly' and (income < 20000 or ration == 'no') and (age_years is None or age_years >= 60):
         schemes.append(('old_age_pension',) + s['old_age_pension'])
-        schemes.append(('annapurna',) + s['annapurna'])
+        if age_years is None or age_years >= 65:
+            schemes.append(('annapurna',) + s['annapurna'])
     if medical == 'disability':
         schemes.append(('divyangjan',) + s['divyangjan'])
         schemes.append(('adip',) + s['adip'])
@@ -1755,9 +1787,10 @@ def get_schemes(score, data, lang='en'):
             schemes.append(('pm_awas_gramin',) + s['pm_awas_gramin'])
     if ration == 'no':
         schemes.append(('antyodaya',) + s['antyodaya'])
-    # PM Ujjwala Yojana 2.0 (pmuy.gov.in): adult woman 18+, poor household,
-    # NO existing LPG connection — do NOT use electricity access as a proxy.
-    if age != 'child' and gender != 'male' and (income < 20000 or ration == 'no'):
+    # PM Ujjwala Yojana 2.0 (pmuy.gov.in): adult woman 18+, poor household, NO existing LPG connection.
+    if (age != 'child' and gender != 'male'
+            and (age_years is None or age_years >= 18)
+            and (income < 20000 or ration == 'no')):
         schemes.append(('ujjwala',) + s['ujjwala'])
     if score >= 40:
         schemes.append(('jan_dhan',) + s['jan_dhan'])
@@ -1766,15 +1799,16 @@ def get_schemes(score, data, lang='en'):
     is_mh = any(kw.lower() in address for kw in MH_KEYWORDS)
     if is_mh:
         mh = MH_SCHEMES.get(lang, MH_SCHEMES['en'])
-        # Majhi Ladki Bahin: female only, 21-65, MH resident, annual family income <= Rs. 2.5 lakh (<= ~20,833/mo).
-        # If gender is explicitly male/other, exclude; if omitted, include with confirmation note.
-        if income <= 20833 and gender not in ('male', 'other'):
+        # Majhi Ladki Bahin: female only, 21-65, MH resident, annual family income <= Rs. 2.5 lakh.
+        if (income <= 20833
+                and gender not in ('male', 'other')
+                and (age_years is None or 21 <= age_years <= 65)):
             schemes.append(('ladki_bahin',) + mh['ladki_bahin'])
         if medical in ['emergency', 'chronic_illness', 'disability'] or income < 10000:
             schemes.append(('mh_health',) + mh['mh_health'])
         if age == 'elderly':
             schemes.append(('shravan_bal',) + mh['shravan_bal'])
-            if medical in ['disability', 'chronic_illness']:
+            if medical in ['disability', 'chronic_illness'] and (age_years is None or age_years >= 65):
                 schemes.append(('vayoshri_mh',) + mh['vayoshri_mh'])
         if housing in ['homeless', 'kutcha']:
             category = (data.get('category', '') or '').strip().lower()
@@ -2379,6 +2413,7 @@ def index():
             'gender': gender,
             'widow': widow,
             'age_group': request.form.get('age_group', ''),
+            'age_years': sanitize(request.form.get('age_years', '')),
             'income': request.form.get('income', ''),
             'family_size': request.form.get('family_size', ''),
             'housing': request.form.get('housing', ''),
@@ -3228,6 +3263,12 @@ def apply_scheme_print(scheme_key):
         now_date=datetime.now().strftime("%d %b %Y"))
 
 
+@app.route('/privacy')
+def privacy():
+    lang = request.args.get('lang', session.get('lang', 'en'))
+    return render_template('privacy.html', lang=lang)
+
+
 @app.route('/documents/<scheme_key>')
 def documents(scheme_key):
     lang = request.args.get('lang', session.get('lang', 'en'))
@@ -3235,10 +3276,22 @@ def documents(scheme_key):
     if not detail:
         return render_template('404.html'), 404
     scheme_info = detail.get(lang, detail.get('en'))
+    en_docs = detail.get('en', {}).get('documents', [])
+    lang_docs = scheme_info.get('documents', [])
+    doc_guidance_map = {}
+    for idx, doc_name in enumerate(lang_docs):
+        en_name = en_docs[idx] if idx < len(en_docs) else doc_name
+        g = (document_guidance.get_document_guidance(en_name, lang)
+             or document_guidance.get_document_guidance(doc_name, lang))
+        if g:
+            doc_guidance_map[doc_name] = g
+    verification = scheme_verification.get_verification(scheme_key, lang)
     return render_template('documents.html',
         scheme=scheme_info,
         scheme_key=scheme_key,
-        lang=lang)
+        lang=lang,
+        doc_guidance=doc_guidance_map,
+        verification=verification)
 
 @app.route('/offices')
 def offices():

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy &amp; Data Notice - Poverty Aid Identifier</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #f4f6fb; color: #1e293b; line-height: 1.65; }
+        .top-bar { height: 5px; background: linear-gradient(90deg, #FF9933 33%, #fff 33%, #fff 66%, #138808 66%); }
+        .header { background: #000080; color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 20px; margin-bottom: 4px; }
+        .header p { font-size: 12.5px; opacity: 0.85; }
+        .container { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+        .card { background: white; border-radius: 14px; padding: 22px; margin-top: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        h2 { color: #000080; font-size: 16px; margin-bottom: 10px; border-bottom: 2px solid #FF9933; padding-bottom: 6px; }
+        ul { margin-left: 20px; font-size: 14px; color: #334155; }
+        li { margin-bottom: 6px; }
+        p { font-size: 14px; color: #334155; margin-bottom: 10px; }
+        .back-btn { display: inline-block; margin-top: 18px; padding: 12px 20px; background: #000080; color: white; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px; }
+        .note { background: #fff8e1; border-left: 4px solid #f59e0b; padding: 12px 14px; border-radius: 8px; font-size: 13px; color: #78350f; }
+    </style>
+</head>
+<body>
+<div class="top-bar"></div>
+<div class="header">
+    <h1>Privacy &amp; Data Handling Notice</h1>
+    <p>Poverty Aid Identifier — Independent Student Civic-Tech Prototype</p>
+</div>
+<div class="container">
+    <div class="card">
+        <div class="note">
+            <strong>Important:</strong> Poverty Aid Identifier is an <strong>independent student-developed prototype</strong> — not affiliated with the Government of India or Government of Maharashtra. Please do not enter Aadhaar numbers, bank account numbers, OTPs, or other sensitive credentials.
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>What information this prototype collects</h2>
+        <ul>
+            <li><strong>Eligibility form:</strong> Household circumstances you choose to enter (age group, optional exact age, income range, housing, medical need, state/address keyword, optional gender/category). <strong>Phone number is optional</strong> (used only if you wish to link outcome updates).</li>
+            <li><strong>Document OCR (optional):</strong> If you upload a photo to auto-fill fields, the image is processed <strong>strictly in memory</strong> and is never written to disk or our database. However, when live AI is enabled, the image is sent to Google Gemini API for text extraction.</li>
+            <li><strong>AI Chatbot (optional):</strong> Messages and active profile context are sent to Google Gemini API when `GEMINI_API_KEY` is configured. Avoid typing Aadhaar, PAN, bank account numbers, or other unnecessary PII in chat.</li>
+            <li><strong>Complaint reports (demo tracker):</strong> Saved locally in this prototype database. Public lookup pages (`/track`, `/track-outcome`, `/heatmap`) hide personal names, phone numbers, and addresses.</li>
+            <li><strong>Application preparation worksheets:</strong> `/apply/&lt;scheme_key&gt;` does <strong>not</strong> store notes in the database and does <strong>not</strong> transmit anything to a government office.</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>What we do NOT do</h2>
+        <ul>
+            <li>We do not require Aadhaar to check scheme guidance.</li>
+            <li>We do not sell or share personal data with third-party marketers.</li>
+            <li>We do not automatically forward complaints or applications to government authorities.</li>
+            <li>We do not infer an individual's poverty status from geographic location.</li>
+            <li>We do not claim formal security certification or government audit approval.</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>Security safeguards implemented (and limits)</h2>
+        <ul>
+            <li>Implemented: Salted Werkzeug password hashes, CSRF tokens on browser forms, role-based admin access, upload extension/MIME/5 MB validation, HTML escaping in map popups, optional phone number, and environment-variable secrets.</li>
+            <li>Limitations: This prototype uses SQLite on ephemeral hosting in free-tier deployments. Treat it as a guidance and demonstration tool rather than a production repository for sensitive citizen records.</li>
+        </ul>
+    </div>
+
+    <a href="/home" class="back-btn">← Back to Home</a>
+</div>
+</body>
+</html>

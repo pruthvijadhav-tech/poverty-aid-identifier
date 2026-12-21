@@ -525,9 +525,9 @@ const MISSING_NOTES = {
     "mr": ""
   },
   "annapurna": {
-    "en": "",
-    "hi": "",
-    "mr": ""
+    "en": "Additional conditions need confirmation: age 65+, destitute with no regular income, and not already receiving IGNOAPS/state old-age pension (10 kg/mo free grains).",
+    "hi": "अतिरिक्त शर्तों की पुष्टि आवश्यक: आयु 65+, निराश्रित और पहले से वृद्धावस्था पेंशन न मिल रही हो (10 किग्रा/माह मुफ्त खाद्यान्न)।",
+    "mr": "अतिरिक्त अटींची खात्री आवश्यक: वय 65+, निराधार आणि आधीपासून वृद्धापकाळ पेन्शन मिळत नसावे (10 किग्रा/महिना मोफत अन्नधान्य)."
   },
   "antyodaya": {
     "en": "",
@@ -570,9 +570,9 @@ const MISSING_NOTES = {
     "mr": ""
   },
   "national_family": {
-    "en": "",
-    "hi": "",
-    "mr": ""
+    "en": "Additional conditions need confirmation: BPL household and deceased primary breadwinner aged 18–59 (NSAP/NFBS one-time ₹20,000).",
+    "hi": "अतिरिक्त शर्तों की पुष्टि आवश्यक: BPL परिवार और मृत मुख्य कमाने वाले की आयु 18–59 वर्ष (NSAP/NFBS एकमुश्त ₹20,000)।",
+    "mr": "अतिरिक्त अटींची खात्री आवश्यक: BPL कुटुंब आणि मृत मुख्य कमावत्या सदस्याचे वय 18–59 वर्षे (NSAP/NFBS एकवेळ ₹20,000)."
   },
   "old_age_pension": {
     "en": "Additional conditions need confirmation: age 60+, BPL household inclusion, and little or no regular means of subsistence (NSAP/IGNOAPS).",
@@ -595,9 +595,9 @@ const MISSING_NOTES = {
     "mr": "अतिरिक्त अटींची खात्री आवश्यक: SECC/BPL पात्रता, किंवा उत्पन्नाची पर्वा न करता 70+ वय."
   },
   "pm_poshan": {
-    "en": "",
-    "hi": "",
-    "mr": ""
+    "en": "Applies to children enrolled in eligible government/government-aided schools (Classes 1–8).",
+    "hi": "पात्र सरकारी/सहायता प्राप्त स्कूलों में कक्षा 1–8 के बच्चों के लिए लागू।",
+    "mr": "पात्र शासकीय/अनुदानित शाळांमधील इयत्ता 1–8 च्या मुलांसाठी लागू."
   },
   "rajmata_jijau": {
     "en": "",
@@ -749,6 +749,9 @@ function getSchemes(score, data, lang = 'en') {
   const widowStatus = String(d.widow_status || d.widow || 'no').trim();
   const gender = String(d.gender || '').trim().toLowerCase();
   const income = safeNonNegInt(d.income, 0);
+  const rawAgeYears = String(d.age_years ?? '').trim();
+  const parsedAgeYears = rawAgeYears !== '' ? parseInt(rawAgeYears, 10) : null;
+  const ageYears = (parsedAgeYears !== null && !Number.isNaN(parsedAgeYears)) ? parsedAgeYears : null;
   const address = String(d.address || '').toLowerCase();
   const s = SCHEMES[lang] || SCHEMES.en;
   const mh = MH_SCHEMES[lang] || MH_SCHEMES.en;
@@ -759,17 +762,17 @@ function getSchemes(score, data, lang = 'en') {
     }
   };
 
-  if (medical === 'emergency' || medical === 'chronic_illness') push('pm_jan_arogya', s);
+  if (medical === 'emergency' || medical === 'chronic_illness' || (ageYears !== null && ageYears >= 70)) push('pm_jan_arogya', s);
   if (accident === 'yes') push('state_emergency', s);
   if (earning === 'yes') push('national_family', s);
-  if (widowStatus === 'yes' && gender !== 'male') push('widow_pension', s);
+  if (widowStatus === 'yes' && gender !== 'male' && (ageYears === null || ageYears >= 40)) push('widow_pension', s);
   if (age === 'child') {
     push('pm_poshan', s);
     push('icds', s);
   }
-  if (age === 'elderly' && (income < 20000 || ration === 'no')) {
+  if (age === 'elderly' && (income < 20000 || ration === 'no') && (ageYears === null || ageYears >= 60)) {
     push('old_age_pension', s);
-    push('annapurna', s);
+    if (ageYears === null || ageYears >= 65) push('annapurna', s);
   }
   if (medical === 'disability') {
     push('divyangjan', s);
@@ -783,7 +786,7 @@ function getSchemes(score, data, lang = 'en') {
     else push('pm_awas_gramin', s);
   }
   if (ration === 'no') push('antyodaya', s);
-  if (age !== 'child' && gender !== 'male' && (income < 20000 || ration === 'no')) {
+  if (age !== 'child' && gender !== 'male' && (ageYears === null || ageYears >= 18) && (income < 20000 || ration === 'no')) {
     push('ujjwala', s);
   }
   if (score >= 40) push('jan_dhan', s);
@@ -791,11 +794,11 @@ function getSchemes(score, data, lang = 'en') {
 
   const isMH = MH_KEYWORDS.some((kw) => address.includes(kw));
   if (isMH) {
-    if (income <= 20833 && gender !== 'male' && gender !== 'other') push('ladki_bahin', mh);
+    if (income <= 20833 && gender !== 'male' && gender !== 'other' && (ageYears === null || (ageYears >= 21 && ageYears <= 65))) push('ladki_bahin', mh);
     if (['emergency', 'chronic_illness', 'disability'].includes(medical) || income < 10000) push('mh_health', mh);
     if (age === 'elderly') {
       push('shravan_bal', mh);
-      if (['disability', 'chronic_illness'].includes(medical)) push('vayoshri_mh', mh);
+      if (['disability', 'chronic_illness'].includes(medical) && (ageYears === null || ageYears >= 65)) push('vayoshri_mh', mh);
     }
     if (housing === 'homeless' || housing === 'kutcha') {
       const cat = String(d.category || '').trim().toLowerCase();
