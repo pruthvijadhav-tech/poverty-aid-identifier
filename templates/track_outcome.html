@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Application Outcome - Poverty Aid Identifier</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#000080">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AidApp">
+    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; color: #333; }
+        .top-bar { background: linear-gradient(90deg, #FF9933, #ffffff, #138808); height: 6px; }
+        .header { background: #000080; color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 20px; margin-bottom: 4px; }
+        .header p { font-size: 12px; opacity: 0.85; }
+        .container { max-width: 720px; margin: 0 auto; padding: 20px; }
+
+        .notice-banner { background: #fff8e1; border-left: 4px solid #f59e0b; border-radius: 10px; padding: 12px 15px; font-size: 12.5px; color: #78350f; margin-top: 15px; line-height: 1.5; }
+        .track-form-card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); padding: 25px; margin-top: 16px; border-top: 4px solid #000080; }
+        .track-form-card h2 { color: #000080; font-size: 18px; margin-bottom: 8px; border-bottom: 2px solid #FF9933; padding-bottom: 8px; }
+        .track-form-card p { font-size: 13px; color: #666; margin-bottom: 18px; margin-top: 8px; }
+        .track-input-row { display: flex; gap: 10px; }
+        .track-input-row input { flex: 1; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 15px; background: #fafafa; }
+        .track-input-row input:focus { border-color: #FF9933; outline: none; }
+        .track-btn { padding: 12px 20px; background: #000080; color: white; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-weight: bold; }
+        .track-btn:hover { background: #0000aa; }
+
+        .not-found { background: #ffebee; border-left: 4px solid #c62828; padding: 15px; border-radius: 10px; color: #c62828; font-size: 14px; margin-top: 20px; }
+        .track-card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; margin-top: 22px; }
+        .track-header { background: #000080; color: white; padding: 20px 25px; }
+        .track-header h3 { font-size: 13px; opacity: 0.85; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .track-id { font-size: 22px; font-weight: bold; letter-spacing: 2px; color: #FF9933; }
+        .track-header .person-meta { font-size: 12px; opacity: 0.85; margin-top: 5px; }
+        .track-body { padding: 20px 25px; }
+
+        .scheme-block { border-bottom: 1px solid #f0f0f0; padding: 18px 0; }
+        .scheme-block:last-child { border-bottom: none; }
+        .scheme-name { font-size: 14px; font-weight: bold; color: #000080; margin-bottom: 14px; }
+        .scheme-link { font-size: 12px; color: #1565c0; text-decoration: none; display: inline-block; margin-top: 8px; font-weight: bold; }
+        .scheme-link:hover { text-decoration: underline; }
+
+        .progress-steps { display: flex; justify-content: space-between; position: relative; margin-bottom: 4px; }
+        .progress-steps::before { content: ''; position: absolute; top: 13px; left: 0; right: 0; height: 3px; background: #e0e0e0; z-index: 0; }
+        .progress-line { position: absolute; top: 13px; left: 0; height: 3px; background: linear-gradient(90deg, #FF9933, #138808); z-index: 1; }
+        .progress-line.rejected-line { background: #c62828; }
+        .step { display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2; flex: 1; }
+        .step-dot { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid #e0e0e0; background: white; color: #999; }
+        .step-dot.done { background: #138808; border-color: #138808; color: white; }
+        .step-dot.active { background: #FF9933; border-color: #FF9933; color: white; }
+        .step-dot.rejected { background: #c62828; border-color: #c62828; color: white; }
+        .step-label { font-size: 9.5px; color: #666; margin-top: 5px; text-align: center; font-weight: bold; }
+
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; display: inline-block; margin-top: 10px; }
+        .status-not_applied { background: #f0f0f0; color: #555; }
+        .status-applied { background: #fff3e0; color: #e65c00; }
+        .status-under_review { background: #e3f2fd; color: #1565c0; }
+        .status-approved { background: #e8f5e9; color: #1b5e20; }
+        .status-rejected { background: #ffebee; color: #c62828; }
+
+        .updated-meta { font-size: 11px; color: #777; margin-top: 6px; }
+        .action-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+        .back-btn { flex: 1; min-width: 160px; display: block; padding: 13px; background: #000080; color: white; border: none; border-radius: 10px; font-size: 14px; cursor: pointer; font-weight: bold; text-align: center; text-decoration: none; }
+        .secondary-btn { flex: 1; min-width: 160px; display: block; padding: 13px; background: white; color: #000080; border: 2px solid #000080; border-radius: 10px; font-size: 14px; cursor: pointer; font-weight: bold; text-align: center; text-decoration: none; }
+        .footer { text-align: center; padding: 20px; color: #888; font-size: 12px; margin-top: 16px; }
+
+        .lang-en .hi, .lang-en .mr { display: none; }
+        .lang-hi .en, .lang-hi .mr { display: none; }
+        .lang-mr .en, .lang-mr .hi { display: none; }
+
+        @media (max-width: 480px) {
+            .track-id { font-size: 18px; }
+            .track-input-row { flex-direction: column; }
+            .step-label { font-size: 8.5px; }
+        }
+    </style>
+</head>
+<body class="lang-{{ lang or 'en' }}">
+<div class="top-bar"></div>
+<div class="header">
+    <h1>
+        <span class="en">Track Scheme Outcome</span>
+        <span class="hi">योजना आवेदन स्थिति ट्रैक करें</span>
+        <span class="mr">योजना अर्ज स्थिती ट्रॅक करा</span>
+    </h1>
+    <p>
+        <span class="en">Follow your recommended schemes — independent prototype tracker</span>
+        <span class="hi">अपनी सुझाई गई योजनाओं की स्थिति देखें — स्वतंत्र प्रोटोटाइप ट्रैकर</span>
+        <span class="mr">तुमच्या सुचवलेल्या योजनांची स्थिती पहा — स्वतंत्र प्रोटोटाइप ट्रॅकर</span>
+    </p>
+</div>
+
+<div class="container">
+    <div class="notice-banner">
+        <span class="en"><strong>Important:</strong> This tracker stores self-reported or assistant-recorded updates inside this independent prototype. It is <strong>not</strong> synced with official government portals. For official status, check the respective scheme portal directly.</span>
+        <span class="hi"><strong>महत्वपूर्ण:</strong> यह ट्रैकर इस स्वतंत्र प्रोटोटाइप में स्व-दर्ज या सहायक द्वारा दर्ज अपडेट दिखाता है। यह आधिकारिक सरकारी पोर्टलों से सिंक <strong>नहीं</strong> है।</span>
+        <span class="mr"><strong>महत्त्वाचे:</strong> हा ट्रॅकर या स्वतंत्र प्रोटोटाइपमधील स्व-नोंदवलेले अपडेट दाखवतो. तो अधिकृत शासकीय पोर्टलशी जोडलेला <strong>नाही</strong>.</span>
+    </div>
+
+    <div class="track-form-card">
+        <h2>
+            <span class="en">Lookup by Application ID</span>
+            <span class="hi">Application ID से खोजें</span>
+            <span class="mr">Application ID ने शोधा</span>
+        </h2>
+        <p>
+            <span class="en">Enter the Application ID generated after your eligibility check (e.g. APP-2026-1234).</span>
+            <span class="hi">पात्रता जांच के बाद मिला Application ID दर्ज करें (जैसे APP-2026-1234)।</span>
+            <span class="mr">पात्रता तपासणीनंतर मिळालेला Application ID टाका (उदा. APP-2026-1234).</span>
+        </p>
+        <form method="POST" action="/track-outcome">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input type="hidden" name="lang" value="{{ lang or 'en' }}"/>
+            <div class="track-input-row">
+                <label for="application_id_input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Application ID</label>
+                <input type="text" id="application_id_input" name="application_id_input" placeholder="APP-2026-XXXX" value="{{ application_id or prefill_id or '' }}" required autocomplete="off"/>
+                <button type="submit" class="track-btn">
+                    <span class="en">Track</span>
+                    <span class="hi">ट्रैक</span>
+                    <span class="mr">ट्रॅक</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if error %}
+    <div class="not-found" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if not_found %}
+    <div class="not-found" role="alert">
+        <span class="en">No outcome record was found for that Application ID. Please verify the format (e.g. APP-2026-1234) and try again.</span>
+        <span class="hi">इस Application ID के लिए कोई रिकॉर्ड नहीं मिला। कृपया प्रारूप जांचें (जैसे APP-2026-1234) और पुनः प्रयास करें।</span>
+        <span class="mr">या Application ID साठी कोणतीही नोंद सापडली नाही. कृपया स्वरूप तपासा (उदा. APP-2026-1234) आणि पुन्हा प्रयत्न करा.</span>
+    </div>
+    {% endif %}
+
+    {% if outcomes %}
+    <div class="track-card">
+        <div class="track-header">
+            <h3>
+                <span class="en">Outcome Tracking Record</span>
+                <span class="hi">आवेदन परिणाम ट्रैकिंग रिकॉर्ड</span>
+                <span class="mr">अर्ज परिणाम ट्रॅकिंग नोंद</span>
+            </h3>
+            <div class="track-id">{{ application_id }}</div>
+            <div class="person-meta">
+                <span class="en">Personal contact details are hidden for privacy.</span>
+                <span class="hi">गोपनीयता के लिए व्यक्तिगत संपर्क विवरण छिपाए गए हैं।</span>
+                <span class="mr">गोपनीयतेसाठी वैयक्तिक संपर्क तपशील लपवले आहेत.</span>
+            </div>
+        </div>
+        <div class="track-body">
+            {% for row in outcomes %}
+            {% set status = row.status %}
+            <div class="scheme-block">
+                <div class="scheme-name">{{ row.scheme_name }}</div>
+
+                {% if status == 'rejected' %}
+                <div class="progress-steps">
+                    <div class="progress-line rejected-line" style="width:66%"></div>
+                    <div class="step">
+                        <div class="step-dot done">✓</div>
+                        <div class="step-label"><span class="en">Recommended</span><span class="hi">सुझाई गई</span><span class="mr">सुचवलेली</span></div>
+                    </div>
+                    <div class="step">
+                        <div class="step-dot done">✓</div>
+                        <div class="step-label"><span class="en">Applied</span><span class="hi">आवेदन किया</span><span class="mr">अर्ज केला</span></div>
+                    </div>
+                    <div class="step">
+                        <div class="step-dot rejected">✕</div>
+                        <div class="step-label"><span class="en">Rejected</span><span class="hi">अस्वीकृत</span><span class="mr">नाकारले</span></div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="progress-steps">
+                    <div class="progress-line" style="width:{% if status == 'applied' %}33%{% elif status == 'under_review' %}66%{% elif status == 'approved' %}100%{% else %}0%{% endif %}"></div>
+                    <div class="step">
+                        <div class="step-dot done">✓</div>
+                        <div class="step-label"><span class="en">Not Applied</span><span class="hi">आवेदन नहीं</span><span class="mr">अर्ज नाही</span></div>
+                    </div>
+                    <div class="step">
+                        <div class="step-dot {% if status in ['applied','under_review','approved'] %}done{% else %}active{% endif %}">
+                            {% if status in ['applied','under_review','approved'] %}✓{% else %}2{% endif %}
+                        </div>
+                        <div class="step-label"><span class="en">Applied</span><span class="hi">आवेदन किया</span><span class="mr">अर्ज केला</span></div>
+                    </div>
+                    <div class="step">
+                        <div class="step-dot {% if status in ['under_review','approved'] %}done{% elif status == 'applied' %}active{% endif %}">
+                            {% if status in ['under_review','approved'] %}✓{% else %}3{% endif %}
+                        </div>
+                        <div class="step-label"><span class="en">Under Review</span><span class="hi">समीक्षा में</span><span class="mr">पुनरावलोकनात</span></div>
+                    </div>
+                    <div class="step">
+                        <div class="step-dot {% if status == 'approved' %}done{% elif status == 'under_review' %}active{% endif %}">
+                            {% if status == 'approved' %}✓{% else %}4{% endif %}
+                        </div>
+                        <div class="step-label"><span class="en">Approved</span><span class="hi">मंजूर</span><span class="mr">मंजूर</span></div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <span class="status-badge status-{{ status }}">
+                    {% if status == 'not_applied' %}<span class="en">Not yet applied</span><span class="hi">अभी आवेदन नहीं</span><span class="mr">अजून अर्ज नाही</span>
+                    {% elif status == 'applied' %}<span class="en">Applied</span><span class="hi">आवेदन किया गया</span><span class="mr">अर्ज केला</span>
+                    {% elif status == 'under_review' %}<span class="en">Under Review</span><span class="hi">समीक्षा में</span><span class="mr">पुनरावलोकनात</span>
+                    {% elif status == 'approved' %}<span class="en">Approved</span><span class="hi">मंजूर</span><span class="mr">मंजूर</span>
+                    {% elif status == 'rejected' %}<span class="en">Rejected</span><span class="hi">अस्वीकृत</span><span class="mr">नाकारले</span>
+                    {% else %}{{ status }}{% endif %}
+                </span>
+                {% if row.updated_at %}
+                <div class="updated-meta">
+                    <span class="en">Last updated: {{ row.updated_at }}</span>
+                    <span class="hi">अंतिम अपडेट: {{ row.updated_at }}</span>
+                    <span class="mr">शेवटचा अपडेट: {{ row.updated_at }}</span>
+                </div>
+                {% endif %}
+                {% if row.scheme_key %}
+                <a class="scheme-link" href="/scheme/{{ row.scheme_key }}?lang={{ lang or 'en' }}">
+                    <span class="en">View scheme details &amp; official portal →</span>
+                    <span class="hi">योजना विवरण और आधिकारिक पोर्टल देखें →</span>
+                    <span class="mr">योजना तपशील आणि अधिकृत पोर्टल पहा →</span>
+                </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <p style="text-align:center;font-size:12px;color:#666;margin-top:12px;">
+        <span class="en">Want to log an update? Tell the AI Assistant chatbot (e.g. "I applied for Widow Pension").</span>
+        <span class="hi">अपडेट दर्ज करना है? AI Assistant को बताएं (जैसे "मैंने विधवा पेंशन के लिए आवेदन किया")।</span>
+        <span class="mr">अपडेट नोंदवायचा आहे? AI Assistant ला सांगा (उदा. "मी विधवा पेन्शनसाठी अर्ज केला").</span>
+    </p>
+    {% endif %}
+
+    <div class="action-row">
+        <a href="/eligibility?lang={{ lang or 'en' }}" class="back-btn">
+            <span class="en">← Check Eligibility</span>
+            <span class="hi">← पात्रता जांचें</span>
+            <span class="mr">← पात्रता तपासा</span>
+        </a>
+        <a href="/track?lang={{ lang or 'en' }}" class="secondary-btn">
+            <span class="en">Track Grievance Complaint</span>
+            <span class="hi">शिकायत ट्रैक करें</span>
+            <span class="mr">तक्रार ट्रॅक करा</span>
+        </a>
+    </div>
+    <div class="footer">Poverty Aid Identifier — Independent Student Civic-Tech Prototype</div>
+</div>
+</body>
+</html>

@@ -253,6 +253,7 @@ body.lang-mr .mr-inline { display: inline; }
 </p>
 <div class="share-form">
 <form method="POST" action="/stories/submit">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 <div class="form-row">
 <div class="form-group">
 <label>

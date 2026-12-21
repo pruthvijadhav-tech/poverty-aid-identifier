@@ -367,9 +367,17 @@ def _make_client():
     return appmod.app.test_client()
 
 
+def _csrf_token(client, url='/eligibility'):
+    client.get(url)
+    with client.session_transaction() as sess:
+        return sess.get('csrf_token', '')
+
+
 def test_corruption_page_loads_schemes_after_eligibility_form():
     client = _make_client()
+    csrf = _csrf_token(client, '/eligibility')
     resp = client.post('/eligibility', data={
+        'csrf_token': csrf,
         'lang': 'en', 'consent': 'yes', 'person_name': 'Test User', 'phone': '9876543210',
         'address': 'Pune, Maharashtra', 'gender': 'female', 'widow_status': 'no',
         'age_group': 'adult', 'income': '5000', 'family_size': '4', 'housing': 'kutcha',
@@ -386,14 +394,18 @@ def test_corruption_page_loads_schemes_after_eligibility_form():
 
 def test_corruption_report_stores_canonical_scheme_key():
     client = _make_client()
+    csrf = _csrf_token(client, '/eligibility')
     client.post('/eligibility', data={
+        'csrf_token': csrf,
         'lang': 'en', 'consent': 'yes', 'person_name': 'Alias Test', 'phone': '9998887771',
         'address': 'Pune, Maharashtra', 'gender': 'female', 'widow_status': 'no',
         'age_group': 'adult', 'income': '5000', 'family_size': '2', 'housing': 'pucca',
         'electricity': 'yes', 'ration': 'yes', 'medical': 'chronic_illness', 'accident': 'no',
         'earning_member_died': 'no',
     }, follow_redirects=True)
+    csrf_c = _csrf_token(client, '/corruption')
     resp = client.post('/corruption', data={
+        'csrf_token': csrf_c,
         'action': 'submit_report', 'lang': 'en',
         'scheme_key': 'pm_jan_arogya', 'scheme': 'PM Jan Arogya Yojana',
         'entitled_amount': '500000', 'received_amount': '0',
@@ -416,7 +428,9 @@ def test_corruption_report_alias_key_resolves_to_canonical_in_db():
     canonical 'pm_jan_arogya' key, not the alias, so admin dashboards don't
     split one scheme's complaints across two keys."""
     client = _make_client()
+    csrf = _csrf_token(client, '/corruption')
     resp = client.post('/corruption', data={
+        'csrf_token': csrf,
         'action': 'submit_report', 'lang': 'en',
         'scheme_key': 'ayushman', 'scheme': 'Ayushman Bharat',
         'entitled_amount': '500000', 'received_amount': '0',

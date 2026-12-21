@@ -400,7 +400,6 @@
     <button class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-fraud" onclick="showTab('fraud', this)">🔍 Fraud Detection</button>
     <button class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-ledger" style="{% if not ledger_valid %}color:#c2410c;{% endif %}" onclick="showTab('ledger', this)">🔒 Ledger Integrity {% if not ledger_valid %}⚠️{% endif %}</button>
     <button class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-activity" onclick="showTab('activity', this)">📝 Activity Log</button>
-    <button class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-ml-model" onclick="showTab('ml-model', this)">🤖 AI/ML Model</button>
     <button class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-alerts" style="{% if suspicious_count > 0 %}color:#c2410c;{% endif %}" onclick="showTab('alerts', this)">
         🚨 Security Alerts {% if suspicious_count > 0 %}({{ suspicious_count }}){% endif %}
     </button>
@@ -511,8 +510,8 @@
                 <span class="health-status {{ 'ok' if system_health.application else 'down' }}">{% if system_health.application %}✓ Online{% else %}✕ Offline{% endif %}</span>
             </div>
             <div class="health-card">
-                <span class="health-name">AI/ML Service</span>
-                <span class="health-status {{ 'ok' if system_health.ml_available else 'down' }}">{% if system_health.ml_available %}✓ Available{% else %}✕ Unavailable{% endif %}</span>
+                <span class="health-name">Scoring Engine (Deterministic)</span>
+                <span class="health-status {{ 'ok' if system_health.scoring_engine else 'down' }}">{% if system_health.scoring_engine %}✓ 10-Factor Active{% else %}✕ Unavailable{% endif %}</span>
             </div>
             <div class="health-card">
                 <span class="health-name">Session System</span>
@@ -651,6 +650,7 @@
                         </td>
                         <td>
                             <form method="POST" action="/admin">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                 <input type="hidden" name="tracking_id" value="{{ r['tracking_id'] }}"/>
                                 <div class="update-form">
                                     <label for="upd-{{ r['tracking_id'] }}" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Update status for {{ r['tracking_id'] }}</label>
@@ -894,51 +894,7 @@
         </div>
     </div>
 
-    <!-- ═══════════ TAB: AI/ML MODEL ═══════════ -->
-    <div class="tab-content" id="tab-ml-model" role="tabpanel">
-        <div class="table-card" style="padding: 25px;">
-            <div class="ml-header">
-                <div>
-                    <h3>🤖 Trained Machine Learning Model (Poverty Scoring)</h3>
-                    <p>Random Forest Classifier trained on NFHS-5 Socio-Economic Census Indicators</p>
-                </div>
-                <div class="ml-accuracy-pill">Model Accuracy: <span id="ml_accuracy_val">—</span></div>
-            </div>
-
-            <div class="ml-grid">
-                <div class="ml-panel">
-                    <h4>📊 Feature Importance (Weights %)</h4>
-                    <div style="height: 260px; position: relative;">
-                        <canvas id="mlFeatureChart"></canvas>
-                    </div>
-                </div>
-
-                <div class="ml-panel">
-                    <h4>🎯 Classification Matrix (6,000 Validation Samples)</h4>
-                    <table class="ml-cm-table">
-                        <thead>
-                            <tr>
-                                <th>Actual \ Predicted</th>
-                                <th>Low</th>
-                                <th>Moderate</th>
-                                <th>High</th>
-                                <th>Critical</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cm_body">
-                            <tr><td style="font-weight:bold;text-align:left;">Low Need</td><td class="diag">171</td><td>21</td><td>0</td><td>0</td></tr>
-                            <tr><td style="font-weight:bold;text-align:left;">Moderate Need</td><td>16</td><td class="diag">493</td><td>27</td><td>0</td></tr>
-                            <tr><td style="font-weight:bold;text-align:left;">High Need</td><td>0</td><td>63</td><td class="diag">337</td><td>8</td></tr>
-                            <tr><td style="font-weight:bold;text-align:left;">Critical Need</td><td>0</td><td>0</td><td>21</td><td class="diag">43</td></tr>
-                        </tbody>
-                    </table>
-                    <div class="ml-note">
-                        <strong>Key Indicators:</strong> Monthly Income (24.7%) and Age Group (13.4%) are the primary features determining acute poverty severity.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- Synthetic ML tab intentionally removed in Phase 1 (scoring is deterministic 10-parameter logic). -->
 
     <!-- ═══════════ TAB: SECURITY ALERTS ═══════════ -->
     <div class="tab-content" id="tab-alerts" role="tabpanel">
@@ -1063,44 +1019,6 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
     {% endif %}
-
-    // 3. ML Feature Importance Chart
-    fetch('/api/ml-metrics')
-        .then(r => r.json())
-        .then(data => {
-            if (data.success && data.metrics) {
-                document.getElementById('ml_accuracy_val').innerText = data.metrics.accuracy + '%';
-                const featDict = data.metrics.feature_importances;
-                const labels = Object.keys(featDict);
-                const values = Object.values(featDict);
-                const ctxMl = document.getElementById('mlFeatureChart').getContext('2d');
-                new Chart(ctxMl, {
-                    type: 'bar',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: 'Feature Weight (%)',
-                            data: values,
-                            backgroundColor: '#FF9933',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
-                        scales: {
-                            x: { beginAtZero: true, ticks: { color: 'rgba(30,41,59,0.55)' }, grid: { color: 'rgba(15,23,42,0.06)' } },
-                            y: { ticks: { color: 'rgba(30,41,59,0.7)' }, grid: { color: 'rgba(15,23,42,0.06)' } }
-                        }
-                    }
-                });
-            } else {
-                document.getElementById('ml_accuracy_val').innerText = 'N/A';
-            }
-        })
-        .catch(e => { document.getElementById('ml_accuracy_val').innerText = 'N/A'; console.log('ML Metrics fetch error', e); });
 });
 </script>
 </body>

@@ -21,15 +21,16 @@
         .story-text { font-size:13px; color:#333; background:#f8f9ff; padding:10px; border-radius:8px; margin-bottom:10px; line-height:1.5; }
         .story-benefit { font-size:12px; color:#138808; font-weight:bold; margin-bottom:10px; }
         .actions { display:flex; gap:10px; }
-        .approve-btn { padding:8px 20px; background:#138808; color:white; border:none; border-radius:8px; font-size:13px; font-weight:bold; cursor:pointer; text-decoration:none; }
-        .reject-btn { padding:8px 20px; background:#c62828; color:white; border:none; border-radius:8px; font-size:13px; font-weight:bold; cursor:pointer; text-decoration:none; }
+        .actions form { display:inline; }
+        .approve-btn { padding:8px 20px; background:#138808; color:white; border:none; border-radius:8px; font-size:13px; font-weight:bold; cursor:pointer; }
+        .reject-btn { padding:8px 20px; background:#c62828; color:white; border:none; border-radius:8px; font-size:13px; font-weight:bold; cursor:pointer; }
         .back-btn { display:inline-block; padding:10px 20px; background:white; color:#000080; border:2px solid #000080; border-radius:8px; font-size:14px; text-decoration:none; font-weight:bold; }
         .empty { text-align:center; padding:20px; color:#999; font-size:14px; }
     </style>
 </head>
 <body>
 <div class="header">
-    <h1>📖 Manage Success Stories</h1>
+    <h1>📖 Manage Self-Reported Stories</h1>
     <a href="/admin" class="back-btn">← Admin</a>
 </div>
 
@@ -43,8 +44,14 @@
         <div class="story-text">{{ s.story }}</div>
         <div class="story-benefit">Benefit: {{ s.benefit }} | Time: {{ s.time_taken }}</div>
         <div class="actions">
-            <a href="/admin/stories/approve/{{ s.id }}" class="approve-btn">✅ Approve</a>
-            <a href="/admin/stories/reject/{{ s.id }}" class="reject-btn" onclick="return confirm('Delete this story?')">❌ Reject</a>
+            <form method="POST" action="/admin/stories/approve/{{ s.id }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="approve-btn">✅ Approve</button>
+            </form>
+            <form method="POST" action="/admin/stories/reject/{{ s.id }}" onsubmit="return confirm('Delete this story?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="reject-btn">❌ Reject</button>
+            </form>
         </div>
     </div>
     {% endfor %}
@@ -63,7 +70,10 @@
         <div class="story-text">{{ s.story }}</div>
         <div class="story-benefit">Benefit: {{ s.benefit }} | Time: {{ s.time_taken }}</div>
         <div class="actions">
-            <a href="/admin/stories/reject/{{ s.id }}" class="reject-btn" onclick="return confirm('Remove this story?')">🗑️ Remove</a>
+            <form method="POST" action="/admin/stories/reject/{{ s.id }}" onsubmit="return confirm('Remove this story?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="reject-btn">🗑️ Remove</button>
+            </form>
         </div>
     </div>
     {% endfor %}
