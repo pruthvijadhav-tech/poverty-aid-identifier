@@ -2,6 +2,11 @@ reports.db
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
 *.db
 .flask_session/
 poverty_model.pkl
@@ -10,3 +15,10 @@ static/uploads/
 venv/
 .venv/
 .pytest_cache/
+
+# Local runtime files
+.env
+.flask_session/
+__pycache__/
+*.py[cod]
+reports.db
