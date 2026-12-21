@@ -214,4 +214,6 @@ def get_document_guidance(doc_name, lang='en'):
     for key in DOCUMENT_GUIDANCE:
         if lowered.startswith(key.lower()):
             return DOCUMENT_GUIDANCE[key].get(lang, DOCUMENT_GUIDANCE[key]['en'])
+    if 'passbook' in lowered or 'bank account' in lowered:
+        return DOCUMENT_GUIDANCE['Bank Account Details'].get(lang, DOCUMENT_GUIDANCE['Bank Account Details']['en'])
     return None
